@@ -56,7 +56,7 @@ async def login_user(
         key="access_token",
         value=f"Bearer {access_token}",
         httponly=True,
-        secure=False,
+        secure=settings.secure_cookies or settings.frontend_url.startswith("https://"),
         samesite="lax",
         max_age=settings.access_token_expire_minutes * 60
     )
@@ -79,7 +79,7 @@ def logout_user(response: Response):
         key="access_token",
         value="",
         httponly=True,
-        secure=False,
+        secure=settings.secure_cookies or settings.frontend_url.startswith("https://"),
         samesite="lax",
         max_age=0
     )
@@ -158,7 +158,7 @@ async def login_with_google(
         key="access_token",
         value=f"Bearer {access_token}",
         httponly=True,
-        secure=False,
+        secure=settings.secure_cookies or settings.frontend_url.startswith("https://"),
         samesite="lax",
         max_age=settings.access_token_expire_minutes * 60,
     )
@@ -174,14 +174,7 @@ def forgot_password(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
-    user = db.query(models.Users).filter(models.Users.email == body.email).first()
-    if user:
-        reset_token = oauth.create_password_reset_token(email=user.email)
-        reset_link = f"http://127.0.0.1:8000/auth/reset-password?token={reset_token}"
-        # background_tasks.add_task(send_reset_email, user.email, reset_link)
-        print(f"[DEV ONLY] Password reset link for {user.email}: {reset_link}")
-
-    return {"message": "If that email exists in our system, a password reset link has been sent."}
+    raise HTTPException(status_code=503, detail="Password reset email delivery is not configured")
 
 
 @router.post("/reset-password")
@@ -214,6 +207,8 @@ async def send_otp(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
+    raise HTTPException(status_code=503, detail="Email verification is not configured")
+
     user = db.query(models.Users).filter(models.Users.email == body.email).first()
     if not user:
         return {"message": "If the account exists, an OTP has been sent."}
@@ -225,9 +220,7 @@ async def send_otp(
     # Store with 5 minute expiration (TTL)
     await redis_client.setex(name=redis_key, time=300, value=hashed_otp)
 
-    # background_tasks.add_task(send_email_otp, body.email, plain_otp)
-    print(f"[DEV ONLY] Generated OTP for {body.email}: {plain_otp}")
-    return {"message": "OTP has been sent to your email."}
+    raise HTTPException(status_code=503, detail="Email verification is not configured")
 
 
 @router.post("/verify-otp")
@@ -235,6 +228,8 @@ async def verify_otp(
     body: schemas.OTPVerify,
     db: Session = Depends(get_db)
 ):
+    raise HTTPException(status_code=503, detail="Email verification is not configured")
+
     redis_key = f"otp:{body.email}"
     stored_hashed_otp = await redis_client.get(redis_key)
     
@@ -255,9 +250,4 @@ async def verify_otp(
     await redis_client.delete(redis_key)
 
     user = db.query(models.Users).filter(models.Users.email == body.email).first()
-    if user:
-        user.is_verified = True
-        db.add(user)
-        db.commit()
-
-    return {"message": "Account successfully verified!"}
+    raise HTTPException(status_code=503, detail="Email verification is not configured")

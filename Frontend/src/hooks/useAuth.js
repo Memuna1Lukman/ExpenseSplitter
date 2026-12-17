@@ -22,8 +22,7 @@ export function useAuth() {
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    const token = localStorage.getItem('token')
-    if (token && !user) {
+    if (user) {
       authService.getMe()
         .then((userData) => {
           const formatted = {
@@ -37,11 +36,20 @@ export function useAuth() {
           setUser(formatted)
         })
         .catch(() => {
-          localStorage.removeItem('token')
           localStorage.removeItem('splitwise_user')
           setUser(null)
         })
     }
+  }, [user])
+
+  useEffect(() => {
+    const expire = () => {
+      localStorage.removeItem('splitwise_user')
+      setUser(null)
+      setError('Your session expired. Please sign in again.')
+    }
+    window.addEventListener('auth:expired', expire)
+    return () => window.removeEventListener('auth:expired', expire)
   }, [])
 
   const signIn = async ({ email, password }) => {
@@ -49,9 +57,6 @@ export function useAuth() {
     setError(null)
     try {
       const data = await authService.login(email, password)
-      if (data.access_token) {
-        localStorage.setItem('token', data.access_token)
-      }
       const userData = data.user || { email, username: email.split('@')[0] }
       const formatted = {
         id: userData.id,
@@ -79,9 +84,6 @@ export function useAuth() {
       await authService.signup(name, email, password)
       // Auto login after sign up
       const data = await authService.login(email, password)
-      if (data.access_token) {
-        localStorage.setItem('token', data.access_token)
-      }
       const userData = data.user || { email, username: name }
       const formatted = {
         id: userData.id,
@@ -104,7 +106,6 @@ export function useAuth() {
 
   const signOut = async () => {
     await authService.logout()
-    localStorage.removeItem('token')
     localStorage.removeItem('splitwise_user')
     localStorage.removeItem('splitwise_expenses')
     setUser(null)

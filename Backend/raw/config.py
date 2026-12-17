@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     momo_target_env:str
     redis_url: str = "redis://localhost:6379"
     frontend_url: str = "http://localhost:5173"
+    secure_cookies: bool = False
     model_config = {'env_file': '.env'}
 
 

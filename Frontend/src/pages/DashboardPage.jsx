@@ -11,6 +11,39 @@ import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import { useExpenses } from '../hooks/useExpenses'
 
+function ManualSettlementModal({ transfer, groups, onClose, onSubmit }) {
+  const [amount, setAmount] = useState(String(transfer.amount))
+  const [groupId, setGroupId] = useState(groups[0]?.id ? String(groups[0].id) : '')
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const submit = async (event) => {
+    event.preventDefault()
+    if (Number(amount) <= 0 || Number(amount) > transfer.amount) {
+      setError('Enter a positive amount no greater than the outstanding balance.')
+      return
+    }
+    setSubmitting(true)
+    try {
+      await onSubmit({ paid_to: transfer.to, amount: Number(amount), group_id: groupId ? Number(groupId) : null, idempotency_key: `manual-${Date.now()}-${transfer.to}` })
+      onClose()
+    } catch (requestError) {
+      setError(requestError.response?.data?.detail || requestError.message || 'Could not record settlement.')
+    } finally { setSubmitting(false) }
+  }
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#173023]/35 p-4 backdrop-blur-sm">
+    <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+      <h2 className="text-xl font-bold text-[#21372a]">Record settlement</h2>
+      <p className="mt-1 text-sm text-[#89968d]">Mark a payment to the person you owe as completed.</p>
+      {error && <div role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-xs text-red-700">{error}</div>}
+      <form onSubmit={submit} className="mt-5 space-y-4">
+        <label className="block text-sm font-semibold text-[#526359]">Amount<input required type="number" min="0.01" max={transfer.amount} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-2 w-full rounded-xl border border-[#dfe8df] px-3 py-3 outline-none focus:border-[#5a9a6b]" /></label>
+        {groups.length > 0 && <label className="block text-sm font-semibold text-[#526359]">Group<select value={groupId} onChange={(e) => setGroupId(e.target.value)} className="mt-2 w-full rounded-xl border border-[#dfe8df] px-3 py-3 outline-none"><option value="">All shared expenses</option>{groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label>}
+        <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" disabled={submitting}>{submitting ? 'Saving...' : 'Save settlement'}</Button></div>
+      </form>
+    </div>
+  </div>
+}
+
 function CreateGroupModal({ onClose, onSubmit }) {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -118,6 +151,7 @@ export function DashboardPage({ user, onSignOut }) {
   const [modalOpen, setModalOpen] = useState(false)
   const [groupModalOpen, setGroupModalOpen] = useState(false)
   const [inviteGroup, setInviteGroup] = useState(null)
+  const [settlementTransfer, setSettlementTransfer] = useState(null)
 
   const {
     expenses,
@@ -130,6 +164,9 @@ export function DashboardPage({ user, onSignOut }) {
     owed,
     owe,
     total,
+    settle,
+    loading,
+    error,
   } = useExpenses(user)
 
   const title =
@@ -175,6 +212,8 @@ export function DashboardPage({ user, onSignOut }) {
         />
 
         <main className="mx-auto w-full max-w-340 flex-1 p-5 lg:p-9">
+          {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+          {loading && expenses.length === 0 && <div role="status" className="mb-5 rounded-xl border border-[#dfe8df] bg-white p-5 text-sm text-[#718076]">Loading your expenses and balances...</div>}
           {activeView === 'dashboard' ? (
             <div className="fade-up space-y-6">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
@@ -203,6 +242,7 @@ export function DashboardPage({ user, onSignOut }) {
                     transfers={transfers}
                     users={users}
                     currentUser={user}
+                    onSettle={setSettlementTransfer}
                   />
 
                   <section className="rounded-2xl border border-[#e3eae2] bg-white p-5 shadow-[0_4px_20px_rgba(38,59,45,.04)]">
@@ -395,6 +435,14 @@ export function DashboardPage({ user, onSignOut }) {
             <InviteMemberModal
               group={inviteGroup}
               onClose={() => setInviteGroup(null)}
+            />
+          )}
+          {settlementTransfer && (
+            <ManualSettlementModal
+              transfer={settlementTransfer}
+              groups={groups}
+              onClose={() => setSettlementTransfer(null)}
+              onSubmit={settle}
             />
           )}
         </main>

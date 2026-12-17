@@ -16,8 +16,8 @@ export function ExpenseItem({ expense, currentUser }) {
     ? new Date(expense.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
     : (expense.date || 'Today')
 
-  let shareText = ''
-  let isPositive = false
+  let shareText
+  let isPositive
 
   if (expense.splits && expense.splits.length > 0) {
     const mySplit = expense.splits.find((s) => s.user_id === currentUser?.id)

@@ -85,8 +85,8 @@ class Payments(Base):
     paid_by = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     paid_to = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     amount = Column(DECIMAL(10, 2), nullable=False)
-    provider = Column(String, nullable=True)              # "momo" or "stripe"
-    provider_reference_id = Column(String, nullable=True) # the UUID from request_to_pay
+    provider = Column(String, nullable=True)              # e.g. "manual"
+    provider_reference_id = Column(String, nullable=True)
     status = Column(String, nullable=False, server_default="pending")
     idempotency_key = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())

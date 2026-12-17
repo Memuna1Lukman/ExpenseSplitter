@@ -9,7 +9,7 @@ npm ci
 npm run dev
 ```
 
-MoMo payments remain optional until the backend MoMo credentials and provider callbacks/status access are configured. Manual settlements work without those external credentials. Password-reset and OTP email flows report that email delivery is unavailable until an email provider is added.
+Manual settlements are the only supported payment flow. Password-reset and OTP email flows report that email delivery is unavailable until an email provider is added.
 
 ---
 

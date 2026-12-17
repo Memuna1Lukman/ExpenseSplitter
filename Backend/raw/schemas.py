@@ -206,15 +206,6 @@ class BalanceOut(BaseModel):
     amount: Decimal
 
 
-class InitiateMomoPayment(BaseModel):
-    group_id: Optional[int] = None
-    paid_to: int
-    amount: Decimal
-    phone_number: str   # the payer's MoMo number (use a MTN test number for now)
-    note: Optional[str] = None
-    idempotency_key: Optional[str] = Field(default=None, min_length=8, max_length=128)
-
-
 class ManualSettlement(BaseModel):
     group_id: Optional[int] = None
     paid_to: int

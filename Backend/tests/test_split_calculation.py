@@ -5,8 +5,6 @@ for key, value in {
     "DATABASE_PASSWORD": "test", "SECRET_KEY": "test", "ALGORITHM": "HS256",
     "ACCESS_TOKEN_EXPIRE_MINUTES": "30", "GEMINI_CLIENT_ID": "", "GEMINI_SECRET": "",
     "REDIRECT_URI": "http://localhost", "RESET_TOKEN_EXPIRE_MINUTES": "15",
-    "MOMO_SUBSCRIPTION_KEY": "", "MOMO_API_USER": "", "MOMO_API_KEY": "",
-    "MOMO_BASE_URL": "http://localhost", "MOMO_TARGET_ENV": "sandbox",
 }.items():
     os.environ.setdefault(key, value)
 

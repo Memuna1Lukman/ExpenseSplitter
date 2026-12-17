@@ -2,6 +2,7 @@ from fastapi import APIRouter,Depends,HTTPException,status
 from .. import models, schemas, oauth
 from ..database import get_db
 from sqlalchemy.orm import Session
+from sqlalchemy import and_, exists, or_
 from typing import List
 from ..split_expense import get_group_balances, get_personal_balances, simplify_balances
 
@@ -183,6 +184,30 @@ def _is_member(group_id: int, user_id: int, db: Session) -> bool:
     ).first() is not None
 
 
+def _ensure_no_open_member_obligations(group_id: int, user_id: int, db: Session):
+    """Do not remove a member while their open debt/credit needs the group."""
+    open_split = db.query(models.ExpenseSplit.id).join(
+        models.Expenses, models.ExpenseSplit.expense_id == models.Expenses.id
+    ).filter(
+        models.Expenses.group_id == group_id,
+        models.ExpenseSplit.user_id == user_id,
+        models.ExpenseSplit.is_settled.is_(False),
+    ).first()
+    open_credit = db.query(models.Expenses.id).filter(
+        models.Expenses.group_id == group_id,
+        models.Expenses.paid_by == user_id,
+        exists().where(and_(
+            models.ExpenseSplit.expense_id == models.Expenses.id,
+            models.ExpenseSplit.is_settled.is_(False),
+        )),
+    ).first()
+    if open_split or open_credit:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Settle or reassign this member's open group expenses before removing them",
+        )
+
+
 # delete or remove a member
 
 
@@ -205,7 +230,7 @@ def remove_member(id: int, user_id: int, db: Session = Depends(get_db), current_
     ).first()
     if not membership:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User is not a member of this group")
-
+    _ensure_no_open_member_obligations(id, user_id, db)
     db.delete(membership)
     db.commit()
     return 
@@ -221,6 +246,7 @@ def leave_group(id: int, db: Session = Depends(get_db), current_user: models.Use
     membership = db.query(models.GroupMembers).filter(models.GroupMembers.group_id == id, models.GroupMembers.user_id == current_user.id).first()
     if not membership:
         raise HTTPException(status_code=404, detail="You are not a member of this group")
+    _ensure_no_open_member_obligations(id, current_user.id, db)
     db.delete(membership)
     db.commit()
 

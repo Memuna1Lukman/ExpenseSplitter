@@ -2,6 +2,7 @@ import urllib.parse
 import secrets
 from datetime import datetime, timedelta, timezone
 import httpx
+from sqlalchemy.exc import IntegrityError
 from fastapi import HTTPException, Depends, status, APIRouter, Response, BackgroundTasks, Request, Cookie
 from fastapi.responses import RedirectResponse
 from pydantic import EmailStr, TypeAdapter, ValidationError
@@ -17,6 +18,20 @@ router = APIRouter(
     tags=["Authentication"],
     prefix="/auth"
 )
+
+
+def _google_username(display_name: str, email: str, db: Session) -> str:
+    """Keep the display name, adding a deterministic readable suffix on collision."""
+    import re
+    base = re.sub(r"\s+", " ", (display_name or "").strip()) or email.split("@", 1)[0]
+    base = base[:80] or "google-user"
+    candidate = base
+    suffix = 2
+    while db.query(models.Users.id).filter(models.Users.username == candidate).first():
+        suffix_text = f" ({suffix})"
+        candidate = f"{base[:80 - len(suffix_text)]}{suffix_text}"
+        suffix += 1
+    return candidate
 
 
 def _set_session_cookies(response: Response, user: models.Users) -> tuple[str, str]:
@@ -195,7 +210,8 @@ async def login_with_google(
             email = str(TypeAdapter(EmailStr).validate_python(email))
         except ValidationError as exc:
             raise HTTPException(status_code=400, detail="Google returned an invalid email address") from exc
-        username = (user_info.get("name") or user_info.get("given_name") or email.split("@", 1)[0]).strip()
+        display_name = user_info.get("name") or user_info.get("given_name") or email.split("@", 1)[0]
+        username = _google_username(display_name, email, db)
         if not username:
             raise HTTPException(status_code=400, detail="Google account has no usable display name")
 
@@ -204,10 +220,20 @@ async def login_with_google(
         if not check_user:
             random_raw_password = secrets.token_urlsafe(32)
             random_password = utils.get_password_hash(random_raw_password)
-            check_user = models.Users(email=email, username=username, password=random_password)
-            db.add(check_user)
-            db.commit()
-            db.refresh(check_user)
+            for attempt in range(3):
+                try:
+                    check_user = models.Users(email=email, username=_google_username(display_name, email, db), password=random_password)
+                    db.add(check_user)
+                    db.commit()
+                    db.refresh(check_user)
+                    break
+                except IntegrityError:
+                    db.rollback()
+                    check_user = db.query(models.Users).filter(models.Users.email == email).first()
+                    if check_user:
+                        break
+                    if attempt == 2:
+                        raise HTTPException(status_code=409, detail="Could not create a unique Google account username")
 
     # D. Issue session cookie
     redirect = RedirectResponse(url=f"{settings.frontend_url.rstrip('/')}/dashboard", status_code=303)

@@ -91,6 +91,44 @@ def _get_splits(payload: schemas.CreateExpense, payer_id: int, group_id: int | N
     return _calculate_expense_splits(payload.amount, payload.split_type, payload.splits, payer_id, group_id, db)
 
 
+def _reused_split_inputs(record: models.Expenses, amount, split_type, payer_id: int, group_id: int | None, db: Session):
+    """Preserve existing participants when an edit omits an explicit split list."""
+    if group_id != record.group_id:
+        # A group change has a new participant boundary. Let the normal default
+        # select every member of the destination group and validate the payer.
+        return None
+
+    existing = db.query(models.ExpenseSplit).filter(
+        models.ExpenseSplit.expense_id == record.id
+    ).order_by(models.ExpenseSplit.id).all()
+    user_ids = [row.user_id for row in existing]
+    if payer_id not in user_ids:
+        user_ids.append(payer_id)
+
+    if split_type == schemas.SplitType.exact:
+        old_total = sum((row.amount_owed for row in existing), Decimal("0"))
+        values = []
+        if old_total:
+            rounded = [(row.amount_owed / old_total * amount).quantize(Decimal("0.01")) for row in existing]
+            remainder = amount - sum(rounded, Decimal("0"))
+            if rounded:
+                rounded[-1] += remainder
+            values = rounded
+        else:
+            values = [Decimal("0")] * len(existing)
+        values += [Decimal("0")] * (len(user_ids) - len(values))
+        return [schemas.SplitInput(user_id=user_id, value=value) for user_id, value in zip(user_ids, values)]
+
+    if split_type == schemas.SplitType.percentage:
+        values = [(row.amount_owed / record.amount * Decimal("100")) for row in existing]
+        if values:
+            values[-1] = Decimal("100") - sum(values[:-1])
+        values += [Decimal("0")] * (len(user_ids) - len(values))
+        return [schemas.SplitInput(user_id=user_id, value=value) for user_id, value in zip(user_ids, values)]
+
+    return [schemas.SplitInput(user_id=user_id) for user_id in user_ids]
+
+
 def _build_expense_detail(expense: models.Expenses, db: Session) -> schemas.GetExpenseDetail:
     payer = db.query(models.Users).filter(models.Users.id == expense.paid_by).first()
     group = db.query(models.Groups).filter(models.Groups.id == expense.group_id).first() if expense.group_id else None
@@ -183,19 +221,10 @@ def update_expense(id: int, payload: schemas.UpdateExpense, db: Session = Depend
     split_type = payload.split_type if "split_type" in fields else schemas.SplitType(record.split_type)
     if group_id is not None and not db.query(models.GroupMembers.id).filter(models.GroupMembers.group_id == group_id, models.GroupMembers.user_id == current_user.id).first():
         raise HTTPException(status_code=403, detail="Not a member of this group")
-    if "splits" in fields:
+    if "splits" in fields and payload.splits is not None:
         split_inputs = payload.splits
     else:
-        existing = db.query(models.ExpenseSplit).filter(models.ExpenseSplit.expense_id == id).order_by(models.ExpenseSplit.id).all()
-        if split_type == schemas.SplitType.exact:
-            split_inputs = [schemas.SplitInput(user_id=row.user_id, value=row.amount_owed) for row in existing]
-        elif split_type == schemas.SplitType.percentage:
-            values = [(row.amount_owed / record.amount * Decimal("100")) for row in existing]
-            if values:
-                values[-1] = Decimal("100") - sum(values[:-1])
-            split_inputs = [schemas.SplitInput(user_id=row.user_id, value=value) for row, value in zip(existing, values)]
-        else:
-            split_inputs = [schemas.SplitInput(user_id=row.user_id) for row in existing]
+        split_inputs = _reused_split_inputs(record, amount, split_type, payer_id, group_id, db)
     calculated = _calculate_expense_splits(amount, split_type, split_inputs, payer_id, group_id, db)
     record.group_id, record.paid_by, record.amount = group_id, payer_id, amount
     if "description" in fields:

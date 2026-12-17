@@ -1,4 +1,4 @@
-export function Avatar({ initials, color = '#d6e5d8', size = 'md', className = '' }) {
+export function Avatar({ initials, color = '#e4dfd4', size = 'md', className = '' }) {
   const dimensions =
     size === 'sm'
       ? 'h-7 w-7 text-[10px]'
@@ -9,7 +9,7 @@ export function Avatar({ initials, color = '#d6e5d8', size = 'md', className = '
   return (
     <span
       aria-hidden="true"
-      className={`${dimensions} inline-flex shrink-0 items-center justify-center rounded-full border border-black/5 font-bold tracking-tight text-[#1a2c21] ${className}`}
+      className={`${dimensions} inline-flex shrink-0 items-center justify-center rounded-md border border-black/8 font-mono-num font-semibold tracking-tight text-[#171716] ${className}`}
       style={{ backgroundColor: color }}
     >
       {initials}

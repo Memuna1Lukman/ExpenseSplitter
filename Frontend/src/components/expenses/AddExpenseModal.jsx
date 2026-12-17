@@ -121,26 +121,26 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
   const participantId = (u) => u.user_id ?? u.id
 
   return (
-    <div className="backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#14231a]/40 p-0 backdrop-blur-sm sm:items-center sm:p-5">
+    <div className="backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#171716]/55 p-0 backdrop-blur-sm sm:items-center sm:p-5">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="expense-modal-title"
-        className="modal-in max-h-[94vh] w-full overflow-auto rounded-t-3xl border border-[#e2e4dc] bg-white p-5 shadow-2xl sm:max-w-[560px] sm:rounded-3xl sm:p-7"
+        className="modal-in max-h-[94vh] w-full overflow-auto rounded-t-2xl border border-[#dcd7cd] bg-[#fcfbf9] p-5 shadow-2xl sm:max-w-[560px] sm:rounded-2xl sm:p-7"
       >
-        <div className="mb-6 flex items-start justify-between">
+        <div className="mb-6 flex items-start justify-between border-b border-[#ece9e2] pb-4">
           <div>
-            <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#1d5b3a]">
+            <p className="mb-1 font-mono-num text-[10px] font-semibold uppercase tracking-[0.18em] text-[#c85a2b]">
               {initialExpense ? 'Edit transaction' : 'New transaction'}
             </p>
-            <h2 id="expense-modal-title" className="font-['Space_Grotesk'] text-2xl font-bold tracking-tight text-[#18231c]">{initialExpense ? 'Edit expense' : 'Add an expense'}</h2>
-            <p className="mt-1 text-sm text-[#6d7b72]">Saved directly to your shared ledger.</p>
+            <h2 id="expense-modal-title" className="font-['Space_Grotesk'] text-2xl font-bold tracking-tight text-[#171716]">{initialExpense ? 'Edit expense' : 'Add an expense'}</h2>
+            <p className="mt-1 text-sm text-[#6e6a63]">Saved directly to your shared ledger.</p>
           </div>
           <button
             type="button"
             aria-label="Close expense dialog"
             onClick={onClose}
-            className="rounded-xl p-2 text-[#6d7b72] transition hover:bg-[#eff1ec] hover:text-[#18231c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5b3a]"
+            className="rounded-lg p-2 text-[#6e6a63] transition hover:bg-[#e7e3da] hover:text-[#171716] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c85a2b]"
           >
             <X size={20} aria-hidden="true" />
           </button>
@@ -231,10 +231,10 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
                       type="button"
                       key={id}
                       onClick={() => toggleUserSelection(id)}
-                      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                      className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                         isSelected
-                          ? 'bg-[#1d5b3a] text-white'
-                          : 'border border-[#dce5dc] bg-white text-[#526359] hover:bg-[#f5f8f4]'
+                          ? 'bg-[#171716] text-[#fcfbf9]'
+                          : 'border border-[#d6d0c4] bg-white text-[#5e5b55] hover:bg-[#f2efe8]'
                       }`}
                     >
                       {isSelected && <Check size={12} className="mr-1 inline" />}
@@ -256,10 +256,10 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
                   type="button"
                   key={category.id}
                   onClick={() => update('category', category.id)}
-                  className={`rounded-xl border px-2 py-2.5 text-center text-xs font-semibold transition ${
+                  className={`rounded-lg border px-2 py-2.5 text-center text-xs font-semibold transition ${
                     form.category === category.id
-                      ? 'border-[#75a57e] bg-[#eef8ef] text-[#28643b]'
-                      : 'border-[#e5ebe4] text-[#77857b] hover:bg-[#f7faf6]'
+                      ? 'border-[#c85a2b] bg-[#fbede7] text-[#a33d1b]'
+                      : 'border-[#dcd7cd] bg-white text-[#5e5b55] hover:bg-[#f2efe8]'
                   }`}
                 >
                   <span className="mb-1 block text-base">
@@ -315,10 +315,10 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
                   type="button"
                   key={split}
                   onClick={() => update('split', split)}
-                  className={`rounded-full px-3.5 py-2 text-xs font-bold capitalize transition ${
+                  className={`rounded-md px-3.5 py-2 text-xs font-bold capitalize transition ${
                     form.split === split
-                      ? 'bg-[#1d5b3a] text-white'
-                      : 'bg-[#f0f4ef] text-[#708076]'
+                      ? 'bg-[#171716] text-[#fcfbf9]'
+                      : 'bg-[#ece9e2] text-[#5e5b55]'
                   }`}
                 >
                   {form.split === split && <Check size={13} className="mr-1 inline" />}

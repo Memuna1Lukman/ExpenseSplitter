@@ -24,28 +24,23 @@ export function GroupsSummaryCard({
   return (
     <section
       aria-label="Group summaries"
-      className="arch-card rounded-3xl p-5 sm:p-6"
+      className="arch-card rounded-2xl p-5 sm:p-6"
     >
-      <div className="mb-4 flex items-start justify-between gap-3">
+      <div className="mb-4 flex items-start justify-between gap-3 border-b border-[#ece9e2] pb-3.5">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#758178]">
-            Spaces
+          <p className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.18em] text-[#78736a]">
+            05 / Spaces
           </p>
-          <h2 className="mt-0.5 font-['Space_Grotesk'] text-lg font-bold tracking-tight text-[#18231c]">
+          <h2 className="mt-0.5 font-['Space_Grotesk'] text-base font-bold tracking-tight text-[#171716]">
             Active groups
           </h2>
-          <p className="mt-0.5 text-xs text-[#6d7b72]">
-            {groups.length > 0
-              ? `${groups.length} shared ${groups.length === 1 ? 'group' : 'groups'}`
-              : 'Organize trips, flats, or events'}
-          </p>
         </div>
 
         {onViewAll && groups.length > 0 && (
           <button
             type="button"
             onClick={onViewAll}
-            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#e2e4dc] bg-[#fafaf7] px-2.5 py-1.5 text-xs font-semibold text-[#1e2c23] transition hover:border-[#cdd3c7] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5b3a]"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#d6d0c4] bg-[#fcfbf9] px-2.5 py-1 text-xs font-semibold text-[#171716] transition hover:border-[#b9b2a4] hover:bg-[#efece6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c85a2b]"
           >
             Manage <ArrowRight size={12} aria-hidden="true" />
           </button>
@@ -59,16 +54,16 @@ export function GroupsSummaryCard({
             return (
               <div
                 key={group.id}
-                className="flex items-center gap-3 rounded-2xl border border-[#eceee7] bg-[#fafaf7] p-3 transition hover:border-[#d5dbd0] hover:bg-white"
+                className="flex items-center gap-3 rounded-xl border border-[#e6e1d7] bg-[#f7f5f0] p-3 transition hover:border-[#bfb8aa] hover:bg-white"
               >
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#e8f4ec] text-[#1d5b3a]">
-                  <UsersRound size={17} aria-hidden="true" />
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#ece9e2] text-[#171716]">
+                  <UsersRound size={16} aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-[#18231c]">{group.name}</p>
-                  <p className="truncate text-xs text-[#6d7b72]">
+                  <p className="truncate text-sm font-bold text-[#171716]">{group.name}</p>
+                  <p className="truncate font-mono-num text-[11px] text-[#6e6a63]">
                     {stats.count > 0
-                      ? `${stats.count} ${stats.count === 1 ? 'expense' : 'expenses'} · $${stats.total.toFixed(2)}`
+                      ? `${stats.count} ${stats.count === 1 ? 'item' : 'items'} · $${stats.total.toFixed(2)}`
                       : group.description || 'No expenses yet'}
                   </p>
                 </div>
@@ -77,7 +72,7 @@ export function GroupsSummaryCard({
                     type="button"
                     aria-label={`Invite member to ${group.name}`}
                     onClick={() => onInviteGroup(group)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-[#dfe3da] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1e2c23] transition hover:border-[#c3cabd] hover:bg-[#f5f6f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5b3a]"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#d6d0c4] bg-[#fcfbf9] px-2.5 py-1.5 text-xs font-semibold text-[#171716] transition hover:border-[#b9b2a4] hover:bg-[#efece6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c85a2b]"
                   >
                     <UserPlus size={13} aria-hidden="true" />
                     <span className="hidden sm:inline">Invite</span>
@@ -88,9 +83,9 @@ export function GroupsSummaryCard({
           })}
         </div>
       ) : (
-        <div className="rounded-2xl border border-dashed border-[#d7dbd1] bg-[#fafaf7] p-5 text-center">
-          <p className="text-xs font-semibold text-[#3a493f]">No groups created yet</p>
-          <p className="mt-1 text-xs text-[#6d7b72]">
+        <div className="rounded-xl border border-dashed border-[#cbc5b9] bg-[#f7f5f0] p-5 text-center">
+          <p className="text-xs font-semibold text-[#171716]">No groups created yet</p>
+          <p className="mt-1 text-xs text-[#6e6a63]">
             Create a group for roommates, dinners, or upcoming travel.
           </p>
           {onCreateGroup && (

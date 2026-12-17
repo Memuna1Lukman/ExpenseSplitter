@@ -36,28 +36,23 @@ export function MembersSummaryCard({
   return (
     <section
       aria-label="Member balances"
-      className="arch-card rounded-3xl p-5 sm:p-6"
+      className="arch-card rounded-2xl p-5 sm:p-6"
     >
-      <div className="mb-4 flex items-start justify-between gap-3">
+      <div className="mb-4 flex items-start justify-between gap-3 border-b border-[#ece9e2] pb-3.5">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#758178]">
-            People
+          <p className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.18em] text-[#78736a]">
+            06 / People
           </p>
-          <h2 className="mt-0.5 font-['Space_Grotesk'] text-lg font-bold tracking-tight text-[#18231c]">
+          <h2 className="mt-0.5 font-['Space_Grotesk'] text-base font-bold tracking-tight text-[#171716]">
             Member balances
           </h2>
-          <p className="mt-0.5 text-xs text-[#6d7b72]">
-            {people.length > 0
-              ? `${people.length} ${people.length === 1 ? 'member' : 'members'} in your network`
-              : 'No members connected yet'}
-          </p>
         </div>
 
         {onViewAll && (
           <button
             type="button"
             onClick={onViewAll}
-            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#e2e4dc] bg-[#fafaf7] px-2.5 py-1.5 text-xs font-semibold text-[#1e2c23] transition hover:border-[#cdd3c7] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5b3a]"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#d6d0c4] bg-[#fcfbf9] px-2.5 py-1 text-xs font-semibold text-[#171716] transition hover:border-[#b9b2a4] hover:bg-[#efece6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c85a2b]"
           >
             {pendingRequestsCount > 0 ? `${pendingRequestsCount} pending` : 'View all'}{' '}
             <ArrowRight size={12} aria-hidden="true" />
@@ -76,14 +71,14 @@ export function MembersSummaryCard({
             return (
               <div
                 key={person.id}
-                className="flex items-center gap-3 rounded-2xl border border-[#eceee7] bg-[#fafaf7] px-3.5 py-2.5"
+                className="flex items-center gap-3 rounded-xl border border-[#e6e1d7] bg-[#f7f5f0] px-3.5 py-2.5"
               >
-                <Avatar initials={initials} color="#f2cfb0" />
+                <Avatar initials={initials} color="#ecd9ca" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-[#18231c]">
+                  <p className="truncate text-sm font-bold text-[#171716]">
                     {person.username || person.email}
                   </p>
-                  <p className="text-xs text-[#6d7b72]">
+                  <p className="text-xs text-[#6e6a63]">
                     {theyOweYou
                       ? 'Owes you'
                       : youOweThem
@@ -92,12 +87,12 @@ export function MembersSummaryCard({
                   </p>
                 </div>
                 <span
-                  className={`tabular-nums rounded-full px-2.5 py-1 text-xs font-bold ${
+                  className={`font-mono-num rounded-md px-2.5 py-1 text-xs font-semibold ${
                     theyOweYou
-                      ? 'bg-[#e8f4ec] text-[#1e6b42]'
+                      ? 'bg-[#e6f2ec] text-[#1b6b50]'
                       : youOweThem
-                      ? 'bg-[#fcf0e8] text-[#b85823]'
-                      : 'bg-[#eff1ec] text-[#5a685f]'
+                      ? 'bg-[#fbede7] text-[#b84b24]'
+                      : 'bg-[#ece9e2] text-[#5e5b55]'
                   }`}
                 >
                   {theyOweYou
@@ -111,10 +106,10 @@ export function MembersSummaryCard({
           })}
         </div>
       ) : (
-        <div className="rounded-2xl border border-dashed border-[#d7dbd1] bg-[#fafaf7] p-5 text-center">
-          <UserPlus size={18} className="mx-auto mb-2 text-[#6d7b72]" aria-hidden="true" />
-          <p className="text-xs font-semibold text-[#3a493f]">No members yet</p>
-          <p className="mt-1 text-xs text-[#6d7b72]">
+        <div className="rounded-xl border border-dashed border-[#cbc5b9] bg-[#f7f5f0] p-5 text-center">
+          <UserPlus size={18} className="mx-auto mb-2 text-[#78736a]" aria-hidden="true" />
+          <p className="text-xs font-semibold text-[#171716]">No members yet</p>
+          <p className="mt-1 text-xs text-[#6e6a63]">
             Add a friend by email or invite someone to a group to split costs.
           </p>
         </div>

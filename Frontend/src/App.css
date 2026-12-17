@@ -1,31 +1,31 @@
 .app-surface {
   background:
-    radial-gradient(circle at 88% -8%, rgba(190, 224, 198, 0.35), transparent 36%),
-    radial-gradient(circle at 10% 105%, rgba(226, 220, 204, 0.45), transparent 38%),
-    #f4f4ef;
+    radial-gradient(circle at 92% -4%, rgba(200, 90, 43, 0.08), transparent 34%),
+    radial-gradient(circle at 12% 100%, rgba(27, 107, 80, 0.06), transparent 36%),
+    #efece6;
 }
 .soft-grid {
   background-image:
-    linear-gradient(rgba(24, 35, 28, 0.032) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(24, 35, 28, 0.032) 1px, transparent 1px);
-  background-size: 28px 28px;
+    linear-gradient(rgba(23, 23, 22, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(23, 23, 22, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 .arch-hero-grid {
   background-image:
     linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-size: 28px 28px;
 }
 .arch-card {
-  border: 1px solid #e2e4dc;
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgba(20, 35, 26, 0.03), 0 14px 34px -18px rgba(20, 35, 26, 0.09);
+  border: 1px solid #dcd7cd;
+  background: #fcfbf9;
+  box-shadow: 0 1px 0 rgba(23, 23, 22, 0.03), 0 10px 28px -20px rgba(23, 23, 22, 0.16);
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
 }
 .arch-card-interactive:hover {
   transform: translateY(-2px);
-  border-color: #cdd3c7;
-  box-shadow: 0 4px 12px rgba(20, 35, 26, 0.05), 0 20px 40px -18px rgba(20, 35, 26, 0.13);
+  border-color: #bfb8aa;
+  box-shadow: 0 4px 12px rgba(23, 23, 22, 0.06), 0 20px 36px -20px rgba(23, 23, 22, 0.22);
 }
 .fade-up {
   animation: fade-up 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;

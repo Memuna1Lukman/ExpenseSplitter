@@ -1,32 +1,32 @@
 export function StatCard({ label, value, note, tone = 'neutral', icon: Icon }) {
   const colors = {
-    green: 'bg-[#e7f3eb] text-[#1d633d]',
-    orange: 'bg-[#fcf0e8] text-[#b85823]',
-    neutral: 'bg-[#eff1ec] text-[#4e5d53]',
+    green: 'bg-[#e6f2ec] text-[#1b6b50]',
+    orange: 'bg-[#fbede7] text-[#b84b24]',
+    neutral: 'bg-[#ece9e2] text-[#5e5b55]',
   }
 
   return (
-    <div className="arch-card arch-card-interactive rounded-2xl p-5">
+    <div className="arch-card arch-card-interactive rounded-xl p-5">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#758178]">
+        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#78736a]">
           {label}
         </span>
         {Icon && (
-          <span className={`grid h-8 w-8 place-items-center rounded-xl ${colors[tone]}`}>
-            <Icon size={16} aria-hidden="true" />
+          <span className={`grid h-8 w-8 place-items-center rounded-md ${colors[tone]}`}>
+            <Icon size={15} aria-hidden="true" />
           </span>
         )}
       </div>
-      <div className="tabular-nums font-['Space_Grotesk'] text-2xl font-bold tracking-tight text-[#18231c]">
+      <div className="font-mono-num text-2xl font-semibold tracking-tight text-[#171716]">
         {value}
       </div>
       <p
         className={`mt-1.5 text-xs font-medium ${
           tone === 'green'
-            ? 'text-[#1e6b42]'
+            ? 'text-[#1b6b50]'
             : tone === 'orange'
-            ? 'text-[#b85823]'
-            : 'text-[#6c7870]'
+            ? 'text-[#b84b24]'
+            : 'text-[#5e5b55]'
         }`}
       >
         {note}

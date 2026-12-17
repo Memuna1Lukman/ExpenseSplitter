@@ -11,15 +11,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
 logger = logging.getLogger("expensesplitter")
-
-origins= [
-    "https://expense-splitter-dusky-phi.vercel.app",
-    "http://localhost:5173"
-]
+settings_origins = [item.strip() for item in settings.allowed_origins.split(",") if item.strip()]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=settings_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

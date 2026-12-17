@@ -34,30 +34,33 @@ export function BalanceSummary({
     ? '$0.00'
     : `${isPositive ? '+' : '-'}${formatCurrency(total)}`
 
+  const pool = owed + owe
+  const owedPct = pool > 0 ? Math.round((owed / pool) * 100) : 50
+
   return (
     <section
       aria-label="Balance overview"
-      className="arch-hero-grid relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#1d3326] bg-[#14231a] p-6 text-[#f7f8f4] shadow-[0_24px_48px_-20px_rgba(14,28,20,0.45)] sm:p-8"
+      className="arch-hero-grid relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#2a2926] bg-[#171716] p-6 text-[#f7f5f0] shadow-[0_24px_50px_-24px_rgba(23,23,22,0.55)] sm:p-8"
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#2b5e40]/30 blur-2xl"
+        className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#c85a2b]/18 blur-3xl"
       />
 
-      <div className="relative flex flex-wrap items-start justify-between gap-4">
+      <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-start">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#9eb5a6]">
-              <Scale size={13} aria-hidden="true" />
-              Total balance
+            <span className="inline-flex items-center gap-1.5 font-mono-num text-[10px] font-semibold uppercase tracking-[0.2em] text-[#a59f94]">
+              <Scale size={12} aria-hidden="true" />
+              01 / Net position
             </span>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-[11px] font-semibold ${
                 isSettled
-                  ? 'bg-white/10 text-[#dce6de]'
+                  ? 'bg-white/10 text-[#eae6df]'
                   : isPositive
-                  ? 'bg-[#214a32] text-[#a7e0b6]'
-                  : 'bg-[#4b2d1d] text-[#f5be9a]'
+                  ? 'bg-[#1b6b50]/35 text-[#86d4b5]'
+                  : 'bg-[#c85a2b]/30 text-[#f5b08f]'
               }`}
             >
               {isSettled && <CheckCircle2 size={12} aria-hidden="true" />}
@@ -66,33 +69,45 @@ export function BalanceSummary({
           </div>
 
           <div
-            className={`mt-4 tabular-nums font-['Space_Grotesk'] text-4xl font-bold tracking-tight sm:text-5xl ${
+            className={`mt-4 font-['Space_Grotesk'] text-4xl font-bold tracking-tight tabular-nums sm:text-[52px] sm:leading-none ${
               isSettled
-                ? 'text-[#f7f8f4]'
+                ? 'text-[#fcfbf9]'
                 : isPositive
-                ? 'text-[#a7e0b6]'
-                : 'text-[#f5be9a]'
+                ? 'text-[#86d4b5]'
+                : 'text-[#f5b08f]'
             }`}
           >
             {formattedTotal}
           </div>
-          <p className="mt-2 max-w-md text-xs leading-relaxed text-[#a8bcb0] sm:text-sm">
-            {isSettled
-              ? 'No outstanding balances across your shared expenses and groups.'
-              : isPositive
-              ? 'Net amount friends owe you after simplified group transfers.'
-              : 'Net amount you owe after simplified group transfers.'}
+
+          <p className="mt-2.5 max-w-md text-xs leading-relaxed text-[#b3ada2] sm:text-sm">
+            {isSettled ? (
+              <>
+                <span className="font-editorial text-base italic text-[#eae6df]">Clean slate.</span>{' '}
+                No open balances across your groups or friends.
+              </>
+            ) : isPositive ? (
+              <>
+                <span className="font-editorial text-base italic text-[#eae6df]">In your favor.</span>{' '}
+                Net total friends owe you after simplified transfers.
+              </>
+            ) : (
+              <>
+                <span className="font-editorial text-base italic text-[#eae6df]">Balance due.</span>{' '}
+                Net total you owe across shared expenses and groups.
+              </>
+            )}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
           {onAddExpense && (
-            <Button type="button" variant="light" onClick={onAddExpense}>
+            <Button type="button" variant="accent" onClick={onAddExpense}>
               <Plus size={16} aria-hidden="true" /> Add expense
             </Button>
           )}
           {canQuickSettle && onQuickSettle && (
-            <Button type="button" variant="dark-ghost" onClick={onQuickSettle}>
+            <Button type="button" variant="light" onClick={onQuickSettle}>
               Settle up
             </Button>
           )}
@@ -104,43 +119,68 @@ export function BalanceSummary({
         </div>
       </div>
 
-      <div className="relative mt-7 grid grid-cols-1 gap-3 border-t border-white/12 pt-5 sm:grid-cols-2">
-        <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9eb5a6]">
-              You are owed
-            </p>
-            <p className="mt-1 tabular-nums font-['Space_Grotesk'] text-xl font-bold text-[#a7e0b6]">
-              +{formatCurrency(owed)}
-            </p>
-            <p className="mt-0.5 text-xs text-[#9cb0a4]">
-              {owed > 0.005
-                ? `From ${owedCount} ${owedCount === 1 ? 'person' : 'people'}`
-                : 'No incoming balances'}
-            </p>
+      <div className="relative mt-7 border-t border-white/12 pt-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3.5">
+            <div>
+              <p className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.18em] text-[#a59f94]">
+                You are owed
+              </p>
+              <p className="mt-1 font-mono-num text-xl font-semibold text-[#86d4b5]">
+                +{formatCurrency(owed)}
+              </p>
+              <p className="mt-0.5 text-xs text-[#a59f94]">
+                {owed > 0.005
+                  ? `From ${owedCount} ${owedCount === 1 ? 'person' : 'people'}`
+                  : 'No incoming balances'}
+              </p>
+            </div>
+            <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#1b6b50]/35 text-[#86d4b5]">
+              <ArrowDownLeft size={16} aria-hidden="true" />
+            </span>
           </div>
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#214a32] text-[#a7e0b6]">
-            <ArrowDownLeft size={17} aria-hidden="true" />
-          </span>
+
+          <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3.5">
+            <div>
+              <p className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.18em] text-[#a59f94]">
+                You owe
+              </p>
+              <p className="mt-1 font-mono-num text-xl font-semibold text-[#f5b08f]">
+                -{formatCurrency(owe)}
+              </p>
+              <p className="mt-0.5 text-xs text-[#a59f94]">
+                {owe > 0.005
+                  ? `To ${oweCount} ${oweCount === 1 ? 'person' : 'people'}`
+                  : 'Nothing outstanding'}
+              </p>
+            </div>
+            <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#c85a2b]/30 text-[#f5b08f]">
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </span>
+          </div>
         </div>
 
-        <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9eb5a6]">
-              You owe
-            </p>
-            <p className="mt-1 tabular-nums font-['Space_Grotesk'] text-xl font-bold text-[#f5be9a]">
-              -{formatCurrency(owe)}
-            </p>
-            <p className="mt-0.5 text-xs text-[#9cb0a4]">
-              {owe > 0.005
-                ? `To ${oweCount} ${oweCount === 1 ? 'person' : 'people'}`
-                : 'Nothing outstanding'}
-            </p>
+        <div className="mt-4">
+          <div className="mb-1.5 flex items-center justify-between font-mono-num text-[10px] uppercase tracking-[0.16em] text-[#8f897f]">
+            <span>Balance split</span>
+            <span>{pool > 0 ? `${owedPct}% owed / ${100 - owedPct}% owe` : 'Balanced'}</span>
           </div>
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#4b2d1d] text-[#f5be9a]">
-            <ArrowUpRight size={17} aria-hidden="true" />
-          </span>
+          <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+            {pool > 0 ? (
+              <>
+                <div
+                  style={{ width: `${owedPct}%` }}
+                  className="h-full bg-[#4ca685] transition-all duration-500 motion-reduce:transition-none"
+                />
+                <div
+                  style={{ width: `${100 - owedPct}%` }}
+                  className="h-full bg-[#d96b38] transition-all duration-500 motion-reduce:transition-none"
+                />
+              </>
+            ) : (
+              <div className="h-full w-full bg-white/20" />
+            )}
+          </div>
         </div>
       </div>
     </section>

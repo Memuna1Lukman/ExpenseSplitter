@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react'
 import { BarChart3, Layers } from 'lucide-react'
 
 const CATEGORY_META = {
-  food: { label: 'Food & dining', color: '#d87234', bg: '#fcf0e8' },
-  travel: { label: 'Travel', color: '#3b67b8', bg: '#edf2fb' },
-  rent: { label: 'Home & rent', color: '#7c53ad', bg: '#f4eefb' },
-  entertainment: { label: 'Fun & events', color: '#1d5b3a', bg: '#e8f4ec' },
-  other: { label: 'Other', color: '#5a685f', bg: '#eff1ec' },
+  food: { label: 'Food & dining', color: '#c85a2b', bg: '#fbede7' },
+  travel: { label: 'Travel', color: '#355c96', bg: '#e9eff7' },
+  rent: { label: 'Home & rent', color: '#6b479c', bg: '#f1ecf8' },
+  entertainment: { label: 'Fun & events', color: '#1b6b50', bg: '#e6f2ec' },
+  other: { label: 'Other', color: '#5e5b55', bg: '#ece9e2' },
 }
 
 function formatMoney(amount) {
@@ -75,18 +75,18 @@ export function SpendingInsightsCard({ expenses = [], owed = 0, owe = 0 }) {
   return (
     <section
       aria-label="Spending breakdown"
-      className="arch-card flex flex-col justify-between rounded-3xl p-6 sm:p-7"
+      className="arch-card flex flex-col justify-between rounded-2xl p-6"
     >
       <div>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#ece9e2] pb-4">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#758178]">
-              Spending pulse
+            <p className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.18em] text-[#78736a]">
+              04 / Spending pulse
             </p>
-            <h2 className="mt-1 font-['Space_Grotesk'] text-lg font-bold tracking-tight text-[#18231c]">
+            <h2 className="mt-1 font-mono-num text-xl font-semibold tracking-tight text-[#171716]">
               {expenses.length > 0 ? formatMoney(totalSpent) : 'No activity yet'}
             </h2>
-            <p className="mt-0.5 text-xs text-[#6d7b72]">
+            <p className="mt-0.5 text-xs text-[#6e6a63]">
               {expenses.length > 0
                 ? `Across ${expenses.length} recorded ${expenses.length === 1 ? 'expense' : 'expenses'}`
                 : 'Add an expense to track category totals'}
@@ -96,7 +96,7 @@ export function SpendingInsightsCard({ expenses = [], owed = 0, owe = 0 }) {
           <div
             role="tablist"
             aria-label="Visualization mode"
-            className="inline-flex rounded-xl border border-[#e2e4dc] bg-[#f7f8f4] p-1"
+            className="inline-flex rounded-lg border border-[#dcd7cd] bg-[#f2efe8] p-1"
           >
             <button
               type="button"
@@ -106,10 +106,10 @@ export function SpendingInsightsCard({ expenses = [], owed = 0, owe = 0 }) {
                 setMode('category')
                 setActiveIndex(null)
               }}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1d5b3a] ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#c85a2b] ${
                 mode === 'category'
-                  ? 'bg-white text-[#14231a] shadow-xs'
-                  : 'text-[#66746b] hover:text-[#18231c]'
+                  ? 'bg-[#171716] text-[#fcfbf9]'
+                  : 'text-[#5e5b55] hover:text-[#171716]'
               }`}
             >
               <Layers size={13} aria-hidden="true" /> Mix
@@ -122,10 +122,10 @@ export function SpendingInsightsCard({ expenses = [], owed = 0, owe = 0 }) {
                 setMode('trend')
                 setActiveIndex(null)
               }}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1d5b3a] ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#c85a2b] ${
                 mode === 'trend'
-                  ? 'bg-white text-[#14231a] shadow-xs'
-                  : 'text-[#66746b] hover:text-[#18231c]'
+                  ? 'bg-[#171716] text-[#fcfbf9]'
+                  : 'text-[#5e5b55] hover:text-[#171716]'
               }`}
             >
               <BarChart3 size={13} aria-hidden="true" /> Timeline
@@ -134,17 +134,17 @@ export function SpendingInsightsCard({ expenses = [], owed = 0, owe = 0 }) {
         </div>
 
         {expenses.length === 0 ? (
-          <div className="mt-6 flex h-44 flex-col items-center justify-center rounded-2xl border border-dashed border-[#d7dbd1] bg-[#fafaf7] px-4 text-center">
-            <BarChart3 size={22} className="mb-2 text-[#859289]" aria-hidden="true" />
-            <p className="text-sm font-semibold text-[#3a493f]">Nothing charted yet</p>
-            <p className="mt-1 max-w-xs text-xs text-[#758178]">
+          <div className="mt-5 flex h-40 flex-col items-center justify-center rounded-xl border border-dashed border-[#cbc5b9] bg-[#f7f5f0] px-4 text-center">
+            <BarChart3 size={22} className="mb-2 text-[#78736a]" aria-hidden="true" />
+            <p className="text-sm font-semibold text-[#171716]">Nothing charted yet</p>
+            <p className="mt-1 max-w-xs text-xs text-[#6e6a63]">
               Category proportions and recent spending rhythm appear automatically once you log an expense.
             </p>
           </div>
         ) : mode === 'category' ? (
-          <div className="mt-6">
+          <div className="mt-5">
             <div
-              className="flex h-3 w-full overflow-hidden rounded-full bg-[#eff1ec]"
+              className="flex h-2.5 w-full overflow-hidden rounded-full bg-[#ece9e2]"
               role="img"
               aria-label="Category spending distribution bar"
             >
@@ -164,7 +164,7 @@ export function SpendingInsightsCard({ expenses = [], owed = 0, owe = 0 }) {
               })}
             </div>
 
-            <ul className="mt-4 space-y-2">
+            <ul className="mt-4 space-y-1.5">
               {categories.slice(0, 4).map((cat, idx) => {
                 const pct = totalSpent > 0 ? Math.round((cat.total / totalSpent) * 100) : 0
                 return (
@@ -175,24 +175,24 @@ export function SpendingInsightsCard({ expenses = [], owed = 0, owe = 0 }) {
                       onMouseLeave={() => setActiveIndex(null)}
                       onFocus={() => setActiveIndex(idx)}
                       onBlur={() => setActiveIndex(null)}
-                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left transition hover:bg-[#f7f8f4] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1d5b3a]"
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left transition hover:bg-[#f2efe8] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#c85a2b]"
                     >
                       <span className="flex items-center gap-2.5">
                         <span
                           aria-hidden="true"
-                          className="h-2.5 w-2.5 rounded-full"
+                          className="h-2.5 w-2.5 rounded-xs"
                           style={{ backgroundColor: cat.color }}
                         />
-                        <span className="text-xs font-semibold text-[#25332a]">{cat.label}</span>
-                        <span className="text-[11px] text-[#78847b]">
-                          {cat.count} {cat.count === 1 ? 'item' : 'items'}
+                        <span className="text-xs font-semibold text-[#171716]">{cat.label}</span>
+                        <span className="font-mono-num text-[11px] text-[#78736a]">
+                          ({cat.count})
                         </span>
                       </span>
-                      <span className="flex items-center gap-2.5 tabular-nums">
-                        <span className="text-xs font-bold text-[#18231c]">
+                      <span className="flex items-center gap-2.5 font-mono-num">
+                        <span className="text-xs font-semibold text-[#171716]">
                           {formatMoney(cat.total)}
                         </span>
-                        <span className="w-9 text-right text-[11px] font-semibold text-[#6e7b72]">
+                        <span className="w-9 text-right text-[11px] text-[#6e6a63]">
                           {pct}%
                         </span>
                       </span>
@@ -204,14 +204,14 @@ export function SpendingInsightsCard({ expenses = [], owed = 0, owe = 0 }) {
           </div>
         ) : (
           <div className="mt-5">
-            <div className="flex h-6 items-center justify-between text-xs text-[#6d7b72]">
+            <div className="flex h-6 items-center justify-between text-xs text-[#6e6a63]">
               {activeIndex !== null && dailySeries[activeIndex] ? (
                 <>
-                  <span className="font-semibold text-[#18231c]">
+                  <span className="font-semibold text-[#171716]">
                     {dailySeries[activeIndex].label} · {dailySeries[activeIndex].count}{' '}
                     {dailySeries[activeIndex].count === 1 ? 'expense' : 'expenses'}
                   </span>
-                  <span className="tabular-nums font-bold text-[#1d5b3a]">
+                  <span className="font-mono-num font-semibold text-[#c85a2b]">
                     {formatMoney(dailySeries[activeIndex].total)}
                   </span>
                 </>
@@ -220,7 +220,7 @@ export function SpendingInsightsCard({ expenses = [], owed = 0, owe = 0 }) {
               )}
             </div>
 
-            <div className="mt-2 grid h-36 grid-cols-6 items-end gap-2.5 rounded-2xl border border-[#eceee7] bg-[#fafaf7] px-4 pb-3 pt-4">
+            <div className="mt-2 grid h-36 grid-cols-6 items-end gap-2.5 rounded-xl border border-[#e6e1d7] bg-[#f7f5f0] px-4 pb-3 pt-4">
               {dailySeries.map((day, idx) => {
                 const heightPct = Math.max(14, Math.round((day.total / maxDaily) * 100))
                 const isSelected = activeIndex === idx
@@ -233,19 +233,19 @@ export function SpendingInsightsCard({ expenses = [], owed = 0, owe = 0 }) {
                     onMouseLeave={() => setActiveIndex(null)}
                     onFocus={() => setActiveIndex(idx)}
                     onBlur={() => setActiveIndex(null)}
-                    className="group flex h-full flex-col items-center justify-end gap-1.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5b3a]"
+                    className="group flex h-full flex-col items-center justify-end gap-1.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c85a2b]"
                   >
                     <div className="flex w-full flex-1 items-end justify-center">
                       <span
                         style={{ height: `${heightPct}%` }}
-                        className={`w-full max-w-[30px] rounded-t-lg transition-all duration-300 motion-reduce:transition-none ${
+                        className={`w-full max-w-[28px] rounded-t-sm transition-all duration-300 motion-reduce:transition-none ${
                           isSelected
-                            ? 'bg-[#14231a]'
-                            : 'bg-[#8ec59a] group-hover:bg-[#1d5b3a]'
+                            ? 'bg-[#c85a2b]'
+                            : 'bg-[#171716]/80 group-hover:bg-[#c85a2b]'
                         }`}
                       />
                     </div>
-                    <span className="truncate text-[10px] font-semibold text-[#6e7b72]">
+                    <span className="truncate font-mono-num text-[10px] font-medium text-[#6e6a63]">
                       {day.label}
                     </span>
                   </button>
@@ -256,28 +256,10 @@ export function SpendingInsightsCard({ expenses = [], owed = 0, owe = 0 }) {
         )}
       </div>
 
-      <div className="mt-5 border-t border-[#eceee7] pt-4">
-        <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-[#66746b]">
-          <span>Owed vs. owe ratio</span>
-          <span className="tabular-nums">
-            {balancePool > 0 ? `${owedRatio}% incoming` : 'Balanced'}
-          </span>
-        </div>
-        <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#eff1ec]">
-          {balancePool > 0 ? (
-            <>
-              <div
-                style={{ width: `${owedRatio}%` }}
-                className="h-full bg-[#1e6b42] transition-all duration-500 motion-reduce:transition-none"
-              />
-              <div
-                style={{ width: `${100 - owedRatio}%` }}
-                className="h-full bg-[#d87234] transition-all duration-500 motion-reduce:transition-none"
-              />
-            </>
-          ) : (
-            <div className="h-full w-full bg-[#cfd7cf]" />
-          )}
+      <div className="mt-5 border-t border-[#ece9e2] pt-3.5">
+        <div className="flex items-center justify-between font-mono-num text-[10px] font-semibold uppercase tracking-[0.14em] text-[#78736a]">
+          <span>Incoming ratio</span>
+          <span>{balancePool > 0 ? `${owedRatio}% owed to you` : 'Balanced'}</span>
         </div>
       </div>
     </section>

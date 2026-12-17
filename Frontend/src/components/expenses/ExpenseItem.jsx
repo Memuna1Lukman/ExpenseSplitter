@@ -9,15 +9,15 @@ const icons = {
 }
 
 const categoryStyles = {
-  food: { bg: '#fcf0e8', color: '#c46024' },
-  travel: { bg: '#edf2fb', color: '#3b67b8' },
-  rent: { bg: '#f4eefb', color: '#7c53ad' },
-  entertainment: { bg: '#e8f4ec', color: '#1d5b3a' },
+  food: { bg: '#fbede7', color: '#b84b24' },
+  travel: { bg: '#e9eff7', color: '#355c96' },
+  rent: { bg: '#f1ecf8', color: '#6b479c' },
+  entertainment: { bg: '#e6f2ec', color: '#1b6b50' },
 }
 
 export function ExpenseItem({ expense, currentUser, onEdit, onDelete }) {
   const Icon = icons[expense.category] || Utensils
-  const style = categoryStyles[expense.category] || { bg: '#eff1ec', color: '#4e5d53' }
+  const style = categoryStyles[expense.category] || { bg: '#ece9e2', color: '#5e5b55' }
   const amountNum = Number(expense.amount) || 0
   const formatMoney = (value) =>
     new Intl.NumberFormat(undefined, {
@@ -71,9 +71,9 @@ export function ExpenseItem({ expense, currentUser, onEdit, onDelete }) {
   const payerName = youPaid ? 'You paid' : `${expense.paid_by_name || 'Friend'} paid`
 
   return (
-    <div className="group flex flex-wrap items-center gap-3 border-b border-[#eceee7] py-3.5 transition-colors last:border-0 hover:bg-[#fafaf7]/80 sm:flex-nowrap sm:rounded-xl sm:px-2.5">
+    <div className="group flex flex-wrap items-center gap-3 border-b border-[#ece9e2] py-3.5 transition-colors last:border-0 hover:bg-[#f7f5f0]/90 sm:flex-nowrap sm:rounded-xl sm:px-2.5">
       <div
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-black/5"
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-black/5"
         style={{ backgroundColor: style.bg, color: style.color }}
       >
         <Icon size={17} aria-hidden="true" />
@@ -81,30 +81,30 @@ export function ExpenseItem({ expense, currentUser, onEdit, onDelete }) {
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <p className="truncate text-sm font-bold text-[#18231c]">
+          <p className="truncate text-sm font-bold text-[#171716]">
             {expense.description || 'Expense'}
           </p>
-          <span className="hidden shrink-0 rounded-md bg-[#eff1ec] px-2 py-0.5 text-[10px] font-semibold text-[#55635a] sm:inline-block">
+          <span className="hidden shrink-0 rounded-md border border-[#e0dbd0] bg-[#f2efe8] px-2 py-0.5 text-[10px] font-semibold text-[#5e5b55] sm:inline-block">
             {groupLabel}
           </span>
         </div>
-        <p className="mt-0.5 text-xs text-[#6e7b72]">
+        <p className="mt-0.5 font-mono-num text-[11px] text-[#78736a]">
           <span className="sm:hidden">{groupLabel} · </span>
           {formattedDate}
           <span className="sm:hidden"> · {payerName}</span>
         </p>
       </div>
 
-      <div className="hidden min-w-[116px] items-center gap-2 sm:flex">
-        <Avatar initials={payerInitials} color={youPaid ? '#cfe4d3' : '#f2cfb0'} size="sm" />
-        <span className="truncate text-xs font-medium text-[#5c6a61]">{payerName}</span>
+      <div className="hidden min-w-[120px] items-center gap-2 sm:flex">
+        <Avatar initials={payerInitials} color={youPaid ? '#dce5dd' : '#ecd9ca'} size="sm" />
+        <span className="truncate text-xs font-medium text-[#5e5b55]">{payerName}</span>
       </div>
 
-      <div className="ml-auto text-right tabular-nums">
-        <p className="text-sm font-bold text-[#18231c]">{formatMoney(amountNum)}</p>
+      <div className="ml-auto text-right font-mono-num">
+        <p className="text-sm font-semibold text-[#171716]">{formatMoney(amountNum)}</p>
         <p
           className={`mt-0.5 flex items-center justify-end gap-1 text-xs font-semibold ${
-            isNeutral ? 'text-[#6d7b72]' : isPositive ? 'text-[#1e6b42]' : 'text-[#b85823]'
+            isNeutral ? 'text-[#78736a]' : isPositive ? 'text-[#1b6b50]' : 'text-[#b84b24]'
           }`}
         >
           {isNeutral ? (
@@ -128,7 +128,7 @@ export function ExpenseItem({ expense, currentUser, onEdit, onDelete }) {
               type="button"
               aria-label={`Edit ${expense.description || 'expense'}`}
               onClick={() => onEdit(expense)}
-              className="grid h-8 w-8 place-items-center rounded-lg text-[#506055] transition hover:bg-[#e8f4ec] hover:text-[#1d5b3a] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1d5b3a]"
+              className="grid h-8 w-8 place-items-center rounded-lg text-[#5e5b55] transition hover:bg-[#e7e3da] hover:text-[#171716] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#c85a2b]"
             >
               <Pencil size={14} aria-hidden="true" />
             </button>
@@ -138,7 +138,7 @@ export function ExpenseItem({ expense, currentUser, onEdit, onDelete }) {
               type="button"
               aria-label={`Delete ${expense.description || 'expense'}`}
               onClick={() => onDelete(expense)}
-              className="grid h-8 w-8 place-items-center rounded-lg text-[#6e7b72] transition hover:bg-[#fdf2ef] hover:text-[#a9442a] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1d5b3a]"
+              className="grid h-8 w-8 place-items-center rounded-lg text-[#78736a] transition hover:bg-[#fbede7] hover:text-[#b84b24] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#c85a2b]"
             >
               <Trash2 size={14} aria-hidden="true" />
             </button>

@@ -1,24 +1,24 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap');
 @import "tailwindcss";
 
 :root {
   font-family: 'DM Sans', system-ui, sans-serif;
-  color: #18231c;
-  background: #f4f4ef;
+  color: #171716;
+  background: #efece6;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --surface-canvas: #f4f4ef;
-  --surface-paper: #ffffff;
-  --surface-subtle: #f9f9f6;
-  --surface-hero: #14231a;
-  --border-hairline: #e2e4dc;
-  --text-primary: #18231c;
-  --text-secondary: #5a685f;
-  --text-muted: #78847b;
-  --accent-emerald: #1d5b3a;
-  --accent-sage: #9ad1a7;
-  --accent-terracotta: #b85823;
+  --surface-canvas: #efece6;
+  --surface-paper: #fcfbf9;
+  --surface-plaster: #e7e3da;
+  --surface-obsidian: #171716;
+  --border-rule: #dcd7cd;
+  --text-ink: #171716;
+  --text-stone: #5e5b55;
+  --text-muted: #78736a;
+  --accent-terracotta: #c85a2b;
+  --accent-pine: #1b6b50;
+  --accent-sienna: #b84b24;
 }
 
 * {
@@ -29,7 +29,7 @@ body {
   margin: 0;
   min-width: 320px;
   background: var(--surface-canvas);
-  color: var(--text-primary);
+  color: var(--text-ink);
 }
 
 button,
@@ -54,6 +54,15 @@ h4 {
   font-family: 'Space Grotesk', system-ui, sans-serif;
 }
 
+.font-editorial {
+  font-family: 'Instrument Serif', Georgia, serif;
+}
+
+.font-mono-num {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -64,6 +73,6 @@ h4 {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d3d7cd;
-  border-radius: 20px;
+  background: #cbc5b9;
+  border-radius: 2px;
 }

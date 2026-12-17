@@ -42,24 +42,24 @@ export function Topbar({
   }, [notifOpen])
 
   return (
-    <header className="sticky top-0 z-20 border-b border-[#e2e4dc] bg-[#fafaf7]/90 px-4 py-3.5 backdrop-blur-md sm:px-6 lg:px-10">
-      <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-4">
+    <header className="sticky top-0 z-20 border-b border-[#dcd7cd] bg-[#f5f3ee]/92 px-4 py-3.5 backdrop-blur-md sm:px-6 lg:px-10">
+      <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             aria-label="Open navigation"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#e2e4dc] bg-white text-[#34433a] transition hover:bg-[#f0f2ec] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5b3a] lg:hidden"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[#d6d0c4] bg-[#fcfbf9] text-[#171716] transition hover:bg-[#e7e3da] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c85a2b] lg:hidden"
             onClick={onMenu}
           >
             <Menu size={19} aria-hidden="true" />
           </button>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#758178]">
+            <div className="flex items-center gap-2 font-mono-num text-[10px] font-medium uppercase tracking-[0.18em] text-[#78736a]">
               <span>{subtitle}</span>
-              <span aria-hidden="true" className="text-[#c5cbc0]">•</span>
+              <span aria-hidden="true" className="text-[#c5bfb3]">/</span>
               <span className="hidden sm:inline">{date}</span>
             </div>
-            <h1 className="truncate font-['Space_Grotesk'] text-lg font-bold tracking-tight text-[#14231a] sm:text-xl">
+            <h1 className="truncate font-['Space_Grotesk'] text-lg font-bold tracking-tight text-[#171716] sm:text-xl">
               {title}
             </h1>
           </div>
@@ -67,21 +67,21 @@ export function Topbar({
 
         <div className="flex items-center gap-2.5">
           {onSearchChange && (
-            <div className="hidden items-center gap-2 rounded-xl border border-[#dfe3da] bg-white px-3 py-2 text-[#6e7b72] transition focus-within:border-[#1d5b3a] focus-within:ring-2 focus-within:ring-[#1d5b3a]/10 md:flex">
-              <Search size={15} aria-hidden="true" className="shrink-0 text-[#7d8980]" />
+            <div className="hidden items-center gap-2 rounded-lg border border-[#d6d0c4] bg-[#fcfbf9] px-3 py-2 text-[#5e5b55] transition focus-within:border-[#171716] focus-within:ring-2 focus-within:ring-[#171716]/10 md:flex">
+              <Search size={15} aria-hidden="true" className="shrink-0 text-[#78736a]" />
               <input
                 aria-label="Search expenses"
                 value={searchQuery}
                 onChange={(event) => onSearchChange(event.target.value)}
-                className="w-40 bg-transparent text-sm text-[#18231c] placeholder:text-[#8b968e] outline-none lg:w-52"
-                placeholder="Search expenses..."
+                className="w-40 bg-transparent text-sm text-[#171716] placeholder:text-[#8d877d] outline-none lg:w-52"
+                placeholder="Search ledger..."
               />
               {searchQuery && (
                 <button
                   type="button"
                   aria-label="Clear search"
                   onClick={() => onSearchChange('')}
-                  className="rounded-md p-0.5 text-[#7d8980] hover:bg-[#eff1ec] hover:text-[#18231c]"
+                  className="rounded p-0.5 text-[#78736a] hover:bg-[#e7e3da] hover:text-[#171716]"
                 >
                   <X size={13} aria-hidden="true" />
                 </button>
@@ -95,11 +95,11 @@ export function Topbar({
               aria-label={`Notifications${notifications.length > 0 ? ` (${notifications.length} pending)` : ''}`}
               aria-expanded={notifOpen}
               onClick={() => setNotifOpen((open) => !open)}
-              className="relative grid h-10 w-10 place-items-center rounded-xl border border-[#dfe3da] bg-white text-[#48574e] transition hover:border-[#c9cfc3] hover:bg-[#f5f6f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5b3a]"
+              className="relative grid h-10 w-10 place-items-center rounded-lg border border-[#d6d0c4] bg-[#fcfbf9] text-[#171716] transition hover:border-[#b9b2a4] hover:bg-[#efece6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c85a2b]"
             >
               <Bell size={17} aria-hidden="true" />
               {notifications.length > 0 && (
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#b85823] ring-2 ring-white" />
+                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#c85a2b] ring-2 ring-[#fcfbf9]" />
               )}
             </button>
 
@@ -107,22 +107,22 @@ export function Topbar({
               <div
                 role="dialog"
                 aria-label="Activity notifications"
-                className="menu-in absolute right-0 mt-2 w-80 rounded-2xl border border-[#e2e4dc] bg-white p-4 shadow-[0_20px_48px_-12px_rgba(20,35,26,0.18)]"
+                className="menu-in absolute right-0 mt-2 w-80 rounded-xl border border-[#dcd7cd] bg-[#fcfbf9] p-4 shadow-[0_22px_48px_-14px_rgba(23,23,22,0.24)]"
               >
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="font-['Space_Grotesk'] text-sm font-bold text-[#18231c]">
+                <div className="mb-3 flex items-center justify-between border-b border-[#ece9e2] pb-2.5">
+                  <h2 className="font-['Space_Grotesk'] text-sm font-bold text-[#171716]">
                     Pending activity
                   </h2>
-                  <span className="rounded-full bg-[#eff1ec] px-2 py-0.5 text-[11px] font-semibold text-[#5a685f]">
+                  <span className="rounded-md bg-[#ece9e2] px-2 py-0.5 font-mono-num text-[11px] font-semibold text-[#5e5b55]">
                     {notifications.length}
                   </span>
                 </div>
 
                 {notifications.length === 0 ? (
-                  <div className="rounded-xl bg-[#f7f8f4] p-4 text-center">
-                    <CheckCircle2 size={20} className="mx-auto mb-1.5 text-[#1e6b42]" aria-hidden="true" />
-                    <p className="text-xs font-medium text-[#5a685f]">
-                      You’re all caught up. No pending items.
+                  <div className="rounded-lg bg-[#f2efe8] p-4 text-center">
+                    <CheckCircle2 size={20} className="mx-auto mb-1.5 text-[#1b6b50]" aria-hidden="true" />
+                    <p className="text-xs font-medium text-[#5e5b55]">
+                      All caught up. No pending actions.
                     </p>
                   </div>
                 ) : (
@@ -135,9 +135,9 @@ export function Topbar({
                             setNotifOpen(false)
                             onNotificationAction?.(item)
                           }}
-                          className="flex w-full items-start gap-2.5 rounded-xl border border-[#eceee7] bg-[#fafaf7] p-2.5 text-left transition hover:border-[#cfd5c9] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5b3a]"
+                          className="flex w-full items-start gap-2.5 rounded-lg border border-[#e6e1d7] bg-[#f7f5f0] p-2.5 text-left transition hover:border-[#bfb8aa] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c85a2b]"
                         >
-                          <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#fcf0e8] text-[#b85823]">
+                          <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md bg-[#fbede7] text-[#c85a2b]">
                             {item.type === 'friend' ? (
                               <UserPlus size={14} aria-hidden="true" />
                             ) : (
@@ -145,8 +145,8 @@ export function Topbar({
                             )}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-semibold text-[#18231c]">{item.title}</p>
-                            <p className="mt-0.5 truncate text-[11px] text-[#6d7b72]">{item.detail}</p>
+                            <p className="text-xs font-semibold text-[#171716]">{item.title}</p>
+                            <p className="mt-0.5 truncate text-[11px] text-[#78736a]">{item.detail}</p>
                           </div>
                         </button>
                       </li>
@@ -158,7 +158,7 @@ export function Topbar({
           </div>
 
           {showAddButton && onAdd && (
-            <Button type="button" onClick={onAdd} className="hidden sm:inline-flex">
+            <Button type="button" variant="accent" onClick={onAdd} className="hidden sm:inline-flex">
               <Plus size={16} aria-hidden="true" /> Add expense
             </Button>
           )}

@@ -69,25 +69,25 @@ function ManualSettlementModal({ transfer, payeeName, groups, onClose, onSubmit 
   }
 
   return (
-    <div className="backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-[#14231a]/40 p-4 backdrop-blur-sm">
+    <div className="backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-[#171716]/55 p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="settlement-modal-title"
-        className="modal-in w-full max-w-md rounded-3xl border border-[#e2e4dc] bg-white p-6 shadow-2xl"
+        className="modal-in w-full max-w-md rounded-2xl border border-[#dcd7cd] bg-[#fcfbf9] p-6 shadow-2xl"
       >
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#ece9e2] pb-4">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#1d5b3a]">
+            <p className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.18em] text-[#c85a2b]">
               Manual payment
             </p>
             <h2
               id="settlement-modal-title"
-              className="mt-1 font-['Space_Grotesk'] text-xl font-bold text-[#18231c]"
+              className="mt-1 font-['Space_Grotesk'] text-xl font-bold text-[#171716]"
             >
               Record settlement
             </h2>
-            <p className="mt-1 text-sm text-[#6d7b72]">
+            <p className="mt-1 text-sm text-[#6e6a63]">
               Mark a payment to {payeeName} as completed.
             </p>
           </div>
@@ -95,21 +95,21 @@ function ManualSettlementModal({ transfer, payeeName, groups, onClose, onSubmit 
             type="button"
             aria-label="Close settlement dialog"
             onClick={onClose}
-            className="rounded-xl p-2 text-[#6d7b72] transition hover:bg-[#eff1ec] hover:text-[#18231c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5b3a]"
+            className="rounded-lg p-2 text-[#6e6a63] transition hover:bg-[#e7e3da] hover:text-[#171716] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c85a2b]"
           >
             <X size={18} aria-hidden="true" />
           </button>
         </div>
 
         {error && (
-          <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
+          <div role="alert" className="mt-4 rounded-lg border border-[#e7c1b4] bg-[#fbede7] p-3 text-xs font-semibold text-[#a33d1b]">
             {error}
           </div>
         )}
 
         <form onSubmit={submit} className="mt-5 space-y-4">
           <label className="block">
-            <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#5a685f]">
+            <span className="mb-1.5 block font-mono-num text-[11px] font-semibold uppercase tracking-wider text-[#5e5b55]">
               Amount (max ${Number(transfer.amount).toFixed(2)})
             </span>
             <input
@@ -121,19 +121,19 @@ function ManualSettlementModal({ transfer, payeeName, groups, onClose, onSubmit 
               step="0.01"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="w-full rounded-xl border border-[#dfe3da] bg-[#fafaf7] px-3.5 py-3 text-sm tabular-nums outline-none transition focus:border-[#1d5b3a] focus:bg-white focus:ring-2 focus:ring-[#1d5b3a]/10"
+              className="w-full rounded-lg border border-[#d6d0c4] bg-white px-3.5 py-3 font-mono-num text-sm outline-none transition focus:border-[#171716] focus:ring-2 focus:ring-[#171716]/10"
             />
           </label>
 
           {groups.length > 0 && (
             <label className="block">
-              <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#5a685f]">
+              <span className="mb-1.5 block font-mono-num text-[11px] font-semibold uppercase tracking-wider text-[#5e5b55]">
                 Group
               </span>
               <select
                 value={groupId}
                 onChange={(e) => setGroupId(e.target.value)}
-                className="w-full rounded-xl border border-[#dfe3da] bg-[#fafaf7] px-3.5 py-3 text-sm outline-none transition focus:border-[#1d5b3a] focus:bg-white"
+                className="w-full rounded-lg border border-[#d6d0c4] bg-white px-3.5 py-3 text-sm outline-none transition focus:border-[#171716]"
               >
                 <option value="">All shared expenses</option>
                 {groups.map((group) => (
@@ -149,7 +149,7 @@ function ManualSettlementModal({ transfer, payeeName, groups, onClose, onSubmit 
             <Button type="button" variant="secondary" onClick={onClose} disabled={submitting}>
               Cancel
             </Button>
-            <Button type="submit" disabled={submitting}>
+            <Button type="submit" variant="accent" disabled={submitting}>
               {submitting ? 'Saving...' : 'Save settlement'}
             </Button>
           </div>
@@ -189,25 +189,25 @@ function CreateGroupModal({ onClose, onSubmit, initialGroup = null }) {
   }
 
   return (
-    <div className="backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-[#14231a]/40 p-4 backdrop-blur-sm">
+    <div className="backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-[#171716]/55 p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="group-modal-title"
-        className="modal-in w-full max-w-md rounded-3xl border border-[#e2e4dc] bg-white p-6 shadow-2xl"
+        className="modal-in w-full max-w-md rounded-2xl border border-[#dcd7cd] bg-[#fcfbf9] p-6 shadow-2xl"
       >
-        <div className="mb-5 flex items-start justify-between gap-4">
+        <div className="mb-5 flex items-start justify-between gap-4 border-b border-[#ece9e2] pb-4">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#1d5b3a]">
+            <p className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.18em] text-[#c85a2b]">
               {initialGroup ? 'Update space' : 'New space'}
             </p>
             <h2
               id="group-modal-title"
-              className="mt-1 font-['Space_Grotesk'] text-xl font-bold text-[#18231c]"
+              className="mt-1 font-['Space_Grotesk'] text-xl font-bold text-[#171716]"
             >
               {initialGroup ? 'Edit group' : 'Create a group'}
             </h2>
-            <p className="mt-0.5 text-xs text-[#6d7b72]">
+            <p className="mt-0.5 text-xs text-[#6e6a63]">
               Organize shared expenses for trips, housemates, or events.
             </p>
           </div>
@@ -215,19 +215,19 @@ function CreateGroupModal({ onClose, onSubmit, initialGroup = null }) {
             type="button"
             aria-label="Close group dialog"
             onClick={onClose}
-            className="rounded-xl p-2 text-[#6d7b72] transition hover:bg-[#eff1ec] hover:text-[#18231c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5b3a]"
+            className="rounded-lg p-2 text-[#6e6a63] transition hover:bg-[#e7e3da] hover:text-[#171716] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c85a2b]"
           >
             <X size={18} aria-hidden="true" />
           </button>
         </div>
         {error && (
-          <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
+          <div role="alert" className="mb-4 rounded-lg border border-[#e7c1b4] bg-[#fbede7] p-3 text-xs font-semibold text-[#a33d1b]">
             {error}
           </div>
         )}
         <form onSubmit={handleSubmit} className="space-y-4">
           <label className="block">
-            <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#5a685f]">
+            <span className="mb-1.5 block font-mono-num text-[11px] font-semibold uppercase tracking-wider text-[#5e5b55]">
               Group name
             </span>
             <input
@@ -236,25 +236,25 @@ function CreateGroupModal({ onClose, onSubmit, initialGroup = null }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Lisbon Trip, Apartment 4B"
-              className="w-full rounded-xl border border-[#dfe3da] bg-[#fafaf7] px-3.5 py-3 text-sm outline-none transition focus:border-[#1d5b3a] focus:bg-white focus:ring-2 focus:ring-[#1d5b3a]/10"
+              className="w-full rounded-lg border border-[#d6d0c4] bg-white px-3.5 py-3 text-sm outline-none transition focus:border-[#171716] focus:ring-2 focus:ring-[#171716]/10"
             />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#5a685f]">
+            <span className="mb-1.5 block font-mono-num text-[11px] font-semibold uppercase tracking-wider text-[#5e5b55]">
               Description (optional)
             </span>
             <input
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Shared flights, lodging, and dinners"
-              className="w-full rounded-xl border border-[#dfe3da] bg-[#fafaf7] px-3.5 py-3 text-sm outline-none transition focus:border-[#1d5b3a] focus:bg-white focus:ring-2 focus:ring-[#1d5b3a]/10"
+              className="w-full rounded-lg border border-[#d6d0c4] bg-white px-3.5 py-3 text-sm outline-none transition focus:border-[#171716] focus:ring-2 focus:ring-[#171716]/10"
             />
           </label>
           <div className="flex justify-end gap-2 pt-3">
             <Button type="button" variant="secondary" onClick={onClose} disabled={submitting}>
               Cancel
             </Button>
-            <Button type="submit" disabled={submitting}>
+            <Button type="submit" variant="accent" disabled={submitting}>
               {submitting ? 'Saving...' : initialGroup ? 'Save changes' : 'Create group'}
             </Button>
           </div>
@@ -283,13 +283,13 @@ function EmptyView({ type, onAdd, onAddGroup }) {
   }
   const config = configs[type] || configs.friends
   return (
-    <div className="arch-card fade-up rounded-3xl p-10 text-center">
-      <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-[#e8f4ec] text-[#1d5b3a]">
+    <div className="arch-card fade-up rounded-2xl p-10 text-center">
+      <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-xl bg-[#fbede7] text-[#c85a2b]">
         <config.icon size={22} aria-hidden="true" />
       </div>
-      <h2 className="font-['Space_Grotesk'] text-xl font-bold text-[#18231c]">{config.title}</h2>
-      <p className="mx-auto mt-2 max-w-sm text-sm text-[#6d7b72]">{config.copy}</p>
-      <Button type="button" onClick={config.action} className="mt-6">
+      <h2 className="font-['Space_Grotesk'] text-xl font-bold text-[#171716]">{config.title}</h2>
+      <p className="mx-auto mt-2 max-w-sm text-sm text-[#6e6a63]">{config.copy}</p>
+      <Button type="button" variant="accent" onClick={config.action} className="mt-6">
         <Plus size={16} aria-hidden="true" /> {config.btnText}
       </Button>
     </div>
@@ -300,14 +300,14 @@ function DashboardSkeleton() {
   return (
     <div role="status" aria-label="Loading dashboard data" className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="h-64 animate-pulse rounded-3xl bg-[#dfe3da]/70 lg:col-span-7" />
-        <div className="h-64 animate-pulse rounded-3xl border border-[#e2e4dc] bg-white lg:col-span-5" />
+        <div className="h-72 animate-pulse rounded-2xl bg-[#272623] lg:col-span-7" />
+        <div className="h-72 animate-pulse rounded-2xl border border-[#dcd7cd] bg-[#fcfbf9] lg:col-span-5" />
       </div>
       <div className="grid gap-6 xl:grid-cols-12">
-        <div className="h-80 animate-pulse rounded-3xl border border-[#e2e4dc] bg-white xl:col-span-7" />
+        <div className="h-80 animate-pulse rounded-2xl border border-[#dcd7cd] bg-[#fcfbf9] xl:col-span-7" />
         <div className="space-y-6 xl:col-span-5">
-          <div className="h-44 animate-pulse rounded-3xl border border-[#e2e4dc] bg-white" />
-          <div className="h-44 animate-pulse rounded-3xl border border-[#e2e4dc] bg-white" />
+          <div className="h-44 animate-pulse rounded-2xl border border-[#dcd7cd] bg-[#fcfbf9]" />
+          <div className="h-44 animate-pulse rounded-2xl border border-[#dcd7cd] bg-[#fcfbf9]" />
         </div>
       </div>
     </div>
@@ -412,7 +412,7 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
   const firstName = (user.name || user.username || 'User').split(' ')[0]
 
   const viewMeta = {
-    dashboard: { title: `Welcome back, ${firstName}`, subtitle: 'Financial overview' },
+    dashboard: { title: `Overview — ${firstName}`, subtitle: 'Workspace' },
     expenses: { title: 'All expenses', subtitle: 'Shared ledger' },
     groups: { title: 'Groups', subtitle: 'Shared spaces' },
     settlements: { title: 'Settlement history', subtitle: 'Payments' },
@@ -494,7 +494,7 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
   }
 
   return (
-    <div className="app-surface flex min-h-screen text-[#18231c]">
+    <div className="app-surface flex min-h-screen text-[#171716]">
       <AppSidebar
         activeView={activeView}
         setActiveView={setActiveView}
@@ -513,7 +513,7 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
           type="button"
           aria-label="Close navigation"
           onClick={() => setSidebarOpen(false)}
-          className="backdrop-in fixed inset-0 z-30 bg-[#14231a]/30 backdrop-blur-xs lg:hidden"
+          className="backdrop-in fixed inset-0 z-30 bg-[#171716]/45 backdrop-blur-xs lg:hidden"
         />
       )}
 
@@ -530,11 +530,11 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
           showAddButton={activeView !== 'dashboard'}
         />
 
-        <main className="mx-auto w-full max-w-[1360px] flex-1 p-4 sm:p-6 lg:p-10">
+        <main className="mx-auto w-full max-w-345 flex-1 p-4 sm:p-6 lg:p-10">
           {error && (
             <div
               role="alert"
-              className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#efc7bc] bg-[#fdf2ef] p-4 text-sm text-[#8f3822]"
+              className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e7c1b4] bg-[#fbede7] p-4 text-sm text-[#a33d1b]"
             >
               <div className="flex items-center gap-2.5">
                 <AlertCircle size={18} className="shrink-0" aria-hidden="true" />
@@ -566,7 +566,13 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
                 </div>
 
                 <div className="fade-up stagger-2 lg:col-span-5">
-                  <SpendingInsightsCard expenses={expenses} owed={owed} owe={owe} />
+                  <DebtSimplificationCard
+                    transfers={transfers}
+                    users={users}
+                    currentUser={user}
+                    onSettle={setSettlementTransfer}
+                    onViewHistory={() => setActiveView('settlements')}
+                  />
                 </div>
               </div>
 
@@ -593,13 +599,7 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
 
                 <div className="space-y-6 xl:col-span-5">
                   <div className="fade-up stagger-4">
-                    <DebtSimplificationCard
-                      transfers={transfers}
-                      users={users}
-                      currentUser={user}
-                      onSettle={setSettlementTransfer}
-                      onViewHistory={() => setActiveView('settlements')}
-                    />
+                    <SpendingInsightsCard expenses={expenses} owed={owed} owe={owe} />
                   </div>
 
                   <div className="fade-up stagger-5 grid gap-6 md:grid-cols-2 xl:grid-cols-1">
@@ -626,14 +626,14 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
             <div className="fade-up mx-auto max-w-4xl space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-['Space_Grotesk'] text-2xl font-bold text-[#18231c]">
+                  <h2 className="font-['Space_Grotesk'] text-2xl font-bold text-[#171716]">
                     All expenses
                   </h2>
-                  <p className="mt-0.5 text-sm text-[#6d7b72]">
+                  <p className="mt-0.5 font-mono-num text-xs text-[#6e6a63]">
                     {allExpensesFiltered.length} of {expenses.length} recorded transactions
                   </p>
                 </div>
-                <Button type="button" onClick={() => setModalOpen(true)}>
+                <Button type="button" variant="accent" onClick={() => setModalOpen(true)}>
                   <Plus size={16} aria-hidden="true" /> Add expense
                 </Button>
               </div>
@@ -642,8 +642,8 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
                 <label className="sr-only" htmlFor="expense-search">
                   Search expenses
                 </label>
-                <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-[#dfe3da] bg-white px-3.5 py-2.5 focus-within:border-[#1d5b3a] focus-within:ring-2 focus-within:ring-[#1d5b3a]/10">
-                  <Search size={15} className="text-[#7d8980]" aria-hidden="true" />
+                <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[#d6d0c4] bg-[#fcfbf9] px-3.5 py-2.5 focus-within:border-[#171716] focus-within:ring-2 focus-within:ring-[#171716]/10">
+                  <Search size={15} className="text-[#78736a]" aria-hidden="true" />
                   <input
                     id="expense-search"
                     value={expenseSearch}
@@ -659,7 +659,7 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
                   id="expense-category"
                   value={expenseCategory}
                   onChange={(event) => setExpenseCategory(event.target.value)}
-                  className="rounded-xl border border-[#dfe3da] bg-white px-3.5 py-2.5 text-sm font-medium outline-none focus:border-[#1d5b3a]"
+                  className="rounded-lg border border-[#d6d0c4] bg-[#fcfbf9] px-3.5 py-2.5 text-sm font-medium outline-none focus:border-[#171716]"
                 >
                   <option value="">All categories</option>
                   <option value="food">Food</option>
@@ -687,14 +687,14 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
             <div className="fade-up mx-auto max-w-4xl space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-['Space_Grotesk'] text-2xl font-bold text-[#18231c]">
+                  <h2 className="font-['Space_Grotesk'] text-2xl font-bold text-[#171716]">
                     Your groups
                   </h2>
-                  <p className="mt-0.5 text-sm text-[#6d7b72]">
+                  <p className="mt-0.5 text-sm text-[#6e6a63]">
                     Shared spaces for trips, households, and recurring bills.
                   </p>
                 </div>
-                <Button type="button" onClick={() => setGroupModalOpen(true)}>
+                <Button type="button" variant="accent" onClick={() => setGroupModalOpen(true)}>
                   <Plus size={16} aria-hidden="true" /> Create group
                 </Button>
               </div>
@@ -710,23 +710,23 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
                   {groups.map((group) => (
                     <div
                       key={group.id}
-                      className="arch-card arch-card-interactive flex flex-col justify-between rounded-3xl p-5"
+                      className="arch-card arch-card-interactive flex flex-col justify-between rounded-2xl p-5"
                     >
                       <div className="flex items-start gap-3.5">
-                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#e8f4ec] text-[#1d5b3a]">
+                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#ece9e2] text-[#171716]">
                           <UsersRound size={19} aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <h3 className="truncate font-['Space_Grotesk'] text-base font-bold text-[#18231c]">
+                          <h3 className="truncate font-['Space_Grotesk'] text-base font-bold text-[#171716]">
                             {group.name}
                           </h3>
-                          <p className="mt-0.5 text-xs text-[#6d7b72]">
+                          <p className="mt-0.5 text-xs text-[#6e6a63]">
                             {group.description || 'No description'}
                           </p>
                         </div>
                       </div>
 
-                      <div className="mt-5 space-y-2 border-t border-[#eceee7] pt-4">
+                      <div className="mt-5 space-y-2 border-t border-[#ece9e2] pt-4">
                         <Button
                           type="button"
                           variant="secondary"
@@ -748,7 +748,7 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
                             <Button
                               type="button"
                               variant="ghost"
-                              className="flex-1 text-[#a9442a] hover:bg-[#fdf2ef]"
+                              className="flex-1 text-[#b84b24] hover:bg-[#fbede7]"
                               onClick={() =>
                                 window.confirm(
                                   `Delete ${group.name}? This removes its expenses and members.`
@@ -781,16 +781,17 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
             <div className="fade-up mx-auto max-w-4xl space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-['Space_Grotesk'] text-2xl font-bold text-[#18231c]">
+                  <h2 className="font-['Space_Grotesk'] text-2xl font-bold text-[#171716]">
                     Settlement history
                   </h2>
-                  <p className="mt-0.5 text-sm text-[#6d7b72]">
+                  <p className="mt-0.5 text-sm text-[#6e6a63]">
                     Manual settlements update balances while completed.
                   </p>
                 </div>
                 {oweTransfers.length > 0 && (
                   <Button
                     type="button"
+                    variant="accent"
                     onClick={() => setSettlementTransfer(oweTransfers[0])}
                   >
                     Record settlement <ArrowRight size={15} aria-hidden="true" />
@@ -799,35 +800,35 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
               </div>
 
               {settlements.length === 0 ? (
-                <div className="arch-card rounded-3xl p-10 text-center">
-                  <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-2xl bg-[#eff1ec] text-[#5a685f]">
+                <div className="arch-card rounded-2xl p-10 text-center">
+                  <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-xl bg-[#ece9e2] text-[#5e5b55]">
                     <History size={20} aria-hidden="true" />
                   </div>
-                  <p className="font-['Space_Grotesk'] text-base font-bold text-[#18231c]">
+                  <p className="font-['Space_Grotesk'] text-base font-bold text-[#171716]">
                     No settlements recorded yet
                   </p>
-                  <p className="mt-1 text-xs text-[#6d7b72]">
+                  <p className="mt-1 text-xs text-[#6e6a63]">
                     Completed payments between you and friends will appear here.
                   </p>
                 </div>
               ) : (
-                <div className="arch-card divide-y divide-[#eceee7] rounded-3xl px-5 py-2">
+                <div className="arch-card divide-y divide-[#ece9e2] rounded-2xl px-5 py-2">
                   {settlements.map((payment) => (
                     <div
                       key={payment.id}
                       className="flex flex-wrap items-center gap-3 py-4"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold text-[#18231c]">
+                        <p className="text-sm font-bold text-[#171716]">
                           {payment.paid_by === user.id
                             ? `You paid ${resolveUserName(payment.paid_to)}`
                             : `${resolveUserName(payment.paid_by)} paid you`}
                         </p>
-                        <p className="mt-0.5 text-xs capitalize text-[#6d7b72]">
+                        <p className="mt-0.5 font-mono-num text-[11px] capitalize text-[#6e6a63]">
                           {payment.provider} · {payment.status}
                         </p>
                       </div>
-                      <strong className="tabular-nums text-sm font-bold text-[#1e6b42]">
+                      <strong className="font-mono-num text-sm font-semibold text-[#1b6b50]">
                         {new Intl.NumberFormat(undefined, {
                           style: 'currency',
                           currency: payment.currency || 'USD',
@@ -836,7 +837,7 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
                       {payment.provider === 'manual' && payment.status === 'completed' && (
                         <button
                           type="button"
-                          className="rounded-xl px-3 py-1.5 text-xs font-semibold text-[#a9442a] transition hover:bg-[#fdf2ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5b3a]"
+                          className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#b84b24] transition hover:bg-[#fbede7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c85a2b]"
                           onClick={() =>
                             window.confirm('Cancel this settlement?') &&
                             expenseService
@@ -856,21 +857,21 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
             <div className="fade-up mx-auto max-w-4xl space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-['Space_Grotesk'] text-2xl font-bold text-[#18231c]">
+                  <h2 className="font-['Space_Grotesk'] text-2xl font-bold text-[#171716]">
                     Friends
                   </h2>
-                  <p className="mt-0.5 text-sm text-[#6d7b72]">
+                  <p className="mt-0.5 text-sm text-[#6e6a63]">
                     Connect with friends by email to split expenses directly.
                   </p>
                 </div>
-                <Button type="button" onClick={() => setModalOpen(true)}>
+                <Button type="button" variant="accent" onClick={() => setModalOpen(true)}>
                   <Plus size={16} aria-hidden="true" /> Add expense
                 </Button>
               </div>
 
               <form
                 onSubmit={sendFriendRequest}
-                className="arch-card flex flex-col gap-2.5 rounded-2xl p-4 sm:flex-row"
+                className="arch-card flex flex-col gap-2.5 rounded-xl p-4 sm:flex-row"
               >
                 <label className="sr-only" htmlFor="friend-email">
                   Friend email
@@ -882,7 +883,7 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
                   value={friendEmail}
                   onChange={(event) => setFriendEmail(event.target.value)}
                   placeholder="friend@example.com"
-                  className="min-w-0 flex-1 rounded-xl border border-[#dfe3da] bg-[#fafaf7] px-3.5 py-2.5 text-sm outline-none transition focus:border-[#1d5b3a] focus:bg-white focus:ring-2 focus:ring-[#1d5b3a]/10"
+                  className="min-w-0 flex-1 rounded-lg border border-[#d6d0c4] bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-[#171716] focus:ring-2 focus:ring-[#171716]/10"
                 />
                 <Button type="submit" disabled={friendSubmitting}>
                   <UserPlus size={15} aria-hidden="true" />
@@ -891,7 +892,7 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
               </form>
 
               {friendError && (
-                <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                <div role="alert" className="rounded-lg border border-[#e7c1b4] bg-[#fbede7] p-3 text-sm text-[#a33d1b]">
                   {friendError}
                 </div>
               )}
@@ -907,7 +908,7 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
                   {friendships.map((friendship) => (
                     <div
                       key={friendship.id}
-                      className="arch-card flex flex-wrap items-center gap-3 rounded-2xl p-4"
+                      className="arch-card flex flex-wrap items-center gap-3 rounded-xl p-4"
                     >
                       <Avatar
                         initials={(
@@ -917,13 +918,13 @@ export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
                         )
                           .slice(0, 2)
                           .toUpperCase()}
-                        color="#f2cfb0"
+                        color="#ecd9ca"
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-[#18231c]">
+                        <p className="truncate text-sm font-bold text-[#171716]">
                           {friendship.other_user?.username || friendship.other_user?.email}
                         </p>
-                        <p className="text-xs capitalize text-[#6d7b72]">
+                        <p className="font-mono-num text-[11px] capitalize text-[#6e6a63]">
                           {friendship.status}
                         </p>
                       </div>

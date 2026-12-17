@@ -97,6 +97,7 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
 
       const payload = {
         group_id: selectedGroupId,
+        paid_by: Number(form.payerId),
         amount: Number(form.amount),
         description: form.description,
         category: form.category,

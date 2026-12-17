@@ -29,7 +29,7 @@ import * as expenseService from '../services/expenseService'
 
 function ManualSettlementModal({ transfer, payeeName, groups, onClose, onSubmit }) {
   const [amount, setAmount] = useState(String(transfer.amount))
-  const [groupId, setGroupId] = useState(groups[0]?.id ? String(groups[0].id) : '')
+  const [groupId, setGroupId] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 

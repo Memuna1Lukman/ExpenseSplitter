@@ -11,7 +11,7 @@ ExpenseSplitter is a React/Vite and FastAPI/SQLAlchemy application for splitting
 
 ## Local setup
 
-Copy `Backend/.env.example` to `Backend/.env`, start PostgreSQL, then run:
+Copy `Backend/.env.example` to `Backend/.env`, then start the Docker dependencies and backend:
 
 ```sh
 cd Backend
@@ -32,7 +32,7 @@ npm run dev
 
 The frontend uses `VITE_API_BASE_URL` for every API request. Do not rely on a production fallback: set it explicitly to your Render API origin, for example `https://YOUR-API.onrender.com` (without a trailing path). On Render, set `FRONTEND_URL` to the exact Vercel origin, such as `https://YOUR-APP.vercel.app`, and set `ALLOWED_ORIGINS` to that same exact origin. For cross-site cookie authentication use `SECURE_COOKIES=true` and `COOKIE_SAMESITE=none`. Keep `SECURE_COOKIES=false` and `COOKIE_SAMESITE=lax` for local HTTP.
 
-Use `docker compose up -d postgres redis` for local dependencies. Run `pytest` in `Backend`, and `npm run lint && npm run build` in `Frontend`.
+The example environment is Docker-oriented (`postgres`, `redis`, and the compose password). For services running directly on the host, change those two hostnames to `localhost`. Run `pytest` in `Backend`, and `npm run lint && npm run build` in `Frontend`.
 
 ## Deployment
 

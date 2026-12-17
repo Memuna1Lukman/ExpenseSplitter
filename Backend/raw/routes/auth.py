@@ -239,7 +239,9 @@ def forgot_password(
     db.add(token)
     db.commit()
     try:
-        send_email(str(user.email), "Reset your ExpenseSplitter password", f"Reset your password: {settings.password_reset_url}&token={urllib.parse.quote(raw_token)}")
+        separator = "&" if "?" in settings.password_reset_url else "?"
+        reset_link = f"{settings.password_reset_url}{separator}token={urllib.parse.quote(raw_token)}"
+        send_email(str(user.email), "Reset your ExpenseSplitter password", f"Reset your password: {reset_link}")
     except Exception as exc:
         db.delete(token)
         db.commit()

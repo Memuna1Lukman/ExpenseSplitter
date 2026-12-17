@@ -3,9 +3,10 @@ import { Avatar } from '../ui/Avatar'
 
 const icons = { food: Utensils, travel: Plane, rent: House, entertainment: Popcorn }
 
-export function ExpenseItem({ expense, currentUser }) {
+export function ExpenseItem({ expense, currentUser, onEdit, onDelete }) {
   const Icon = icons[expense.category] || Utensils
   const amountNum = Number(expense.amount) || 0
+  const formatMoney = (value) => new Intl.NumberFormat(undefined, { style: 'currency', currency: expense.currency || 'USD' }).format(value)
   const youPaid =
     expense.paid_by === currentUser?.id ||
     expense.paidBy === 'you' ||
@@ -91,7 +92,7 @@ export function ExpenseItem({ expense, currentUser }) {
       </div>
 
       <div className="text-right">
-        <p className="text-sm font-bold text-[#2c3b31]">${amountNum.toFixed(2)}</p>
+        <p className="text-sm font-bold text-[#2c3b31]">{formatMoney(amountNum)}</p>
         <p
           className={`mt-0.5 flex items-center justify-end gap-1 text-xs font-semibold ${
             isPositive ? 'text-[#308050]' : 'text-[#c06b28]'
@@ -108,6 +109,12 @@ export function ExpenseItem({ expense, currentUser }) {
           )}
         </p>
       </div>
+      {(onEdit || onDelete) && (
+        <div className="flex gap-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+          {onEdit && <button type="button" aria-label={`Edit ${expense.description || 'expense'}`} onClick={() => onEdit(expense)} className="rounded-lg px-2 py-1 text-xs font-semibold text-[#398451] hover:bg-[#eef7ef]">Edit</button>}
+          {onDelete && <button type="button" aria-label={`Delete ${expense.description || 'expense'}`} onClick={() => onDelete(expense)} className="rounded-lg px-2 py-1 text-xs font-semibold text-[#bb5e45] hover:bg-red-50">Delete</button>}
+        </div>
+      )}
     </div>
   )
 }

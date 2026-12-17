@@ -82,6 +82,13 @@ def list_group_invites(
     ).all()
 
 
+@router.get("/invites/mine", response_model=list[schemas.InviteOut])
+def list_received_invites(db: Session = Depends(get_db), current_user: models.Users = Depends(oauth.get_current_user)):
+    return db.query(models.Invitation).filter(
+        models.Invitation.invited_email == current_user.email.lower()
+    ).order_by(models.Invitation.created_at.desc()).all()
+
+
 @router.post("/invites/accept", response_model=schemas.InviteOut)
 def accept_invite(
     payload: schemas.AcceptInvite,
@@ -124,7 +131,8 @@ def revoke_invite(
     ).first()
     if not invite:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invite not found")
-    if invite.invited_by != current_user.id:
+    group = db.query(models.Groups).filter(models.Groups.id == group_id).first()
+    if invite.invited_by != current_user.id and (not group or group.created_by != current_user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the inviter can revoke this invite")
     if invite.status != "pending":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only pending invites can be revoked")

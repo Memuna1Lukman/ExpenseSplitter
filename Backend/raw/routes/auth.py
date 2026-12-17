@@ -1,7 +1,8 @@
 import urllib.parse
 import secrets
+from datetime import datetime, timedelta, timezone
 import httpx
-from fastapi import HTTPException, Depends, status, APIRouter, Response, BackgroundTasks, Request
+from fastapi import HTTPException, Depends, status, APIRouter, Response, BackgroundTasks, Request, Cookie
 from fastapi.responses import RedirectResponse
 from fastapi.security.oauth2 import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
@@ -14,6 +15,13 @@ router = APIRouter(
     tags=["Authentication"],
     prefix="/auth"
 )
+
+
+@router.get("/csrf")
+def csrf_token(response: Response, csrf_cookie: str | None = Cookie(default=None, alias="csrf_token")):
+    token = csrf_cookie or secrets.token_urlsafe(32)
+    response.set_cookie(key=settings.csrf_cookie_name, value=token, httponly=False, secure=settings.secure_cookies or settings.frontend_url.startswith("https://"), samesite="lax", max_age=settings.access_token_expire_minutes * 60)
+    return {"csrf_token": token}
 
 
 @router.post("/login")
@@ -47,11 +55,22 @@ async def login_user(
     if not check_user:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid Credentials")
 
-    is_valid_password = utils.verify_password(password, check_user.password)
+    now = datetime.now(timezone.utc)
+    if check_user.locked_until and check_user.locked_until > now:
+        raise HTTPException(status_code=429, detail="Too many failed attempts. Try again later.")
+    is_valid_password = bool(check_user.password) and utils.verify_password(password, check_user.password)
     if not is_valid_password:
+        check_user.failed_login_attempts += 1
+        if check_user.failed_login_attempts >= 5:
+            check_user.locked_until = now + timedelta(minutes=15)
+        db.commit()
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid Credentials")
 
-    access_token = oauth.create_token(data={"owner_id": check_user.id})
+    check_user.failed_login_attempts = 0
+    check_user.locked_until = None
+    db.commit()
+    access_token = oauth.create_token(data={"owner_id": check_user.id, "auth_version": check_user.auth_version})
+    csrf_token = secrets.token_urlsafe(32)
     response.set_cookie(
         key="access_token",
         value=f"Bearer {access_token}",
@@ -60,11 +79,13 @@ async def login_user(
         samesite="lax",
         max_age=settings.access_token_expire_minutes * 60
     )
+    response.set_cookie(key=settings.csrf_cookie_name, value=csrf_token, httponly=False, secure=settings.secure_cookies or settings.frontend_url.startswith("https://"), samesite="lax", max_age=settings.access_token_expire_minutes * 60)
 
     return {
         "message": "Login successful",
         "access_token": access_token,
         "token_type": "bearer",
+        "csrf_token": csrf_token,
         "user": {
             "id": check_user.id,
             "email": check_user.email,
@@ -84,6 +105,14 @@ def logout_user(response: Response):
         max_age=0
     )
     return {"message": "Logout successful"}
+
+
+@router.post("/logout-everywhere")
+def logout_everywhere(response: Response, db: Session = Depends(get_db), current_user: models.Users = Depends(oauth.get_current_user)):
+    current_user.auth_version += 1
+    db.commit()
+    logout_user(response)
+    return {"message": "All sessions revoked"}
 
 
 @router.get("/google/login")

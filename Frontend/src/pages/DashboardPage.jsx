@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Plus, UsersRound, ContactRound, X, FolderPlus, UserPlus } from 'lucide-react'
 import { AppSidebar } from '../components/layout/AppSidebar'
 import { Topbar } from '../components/layout/Topbar'
@@ -10,6 +11,7 @@ import { InviteMemberModal } from '../components/groups/InviteMemberModal'
 import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import { useExpenses } from '../hooks/useExpenses'
+import * as expenseService from '../services/expenseService'
 
 function ManualSettlementModal({ transfer, groups, onClose, onSubmit }) {
   const [amount, setAmount] = useState(String(transfer.amount))
@@ -44,9 +46,9 @@ function ManualSettlementModal({ transfer, groups, onClose, onSubmit }) {
   </div>
 }
 
-function CreateGroupModal({ onClose, onSubmit }) {
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
+function CreateGroupModal({ onClose, onSubmit, initialGroup = null }) {
+  const [name, setName] = useState(initialGroup?.name || '')
+  const [description, setDescription] = useState(initialGroup?.description || '')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
 
@@ -70,7 +72,7 @@ function CreateGroupModal({ onClose, onSubmit }) {
       <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
         <div className="mb-5 flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold text-[#21372a]">Create a group</h2>
+            <h2 className="text-xl font-bold text-[#21372a]">{initialGroup ? 'Edit group' : 'Create a group'}</h2>
             <p className="text-xs text-[#8a978d]">Organize expenses with trips or housemates.</p>
           </div>
           <button onClick={onClose} className="rounded-xl p-2 text-[#849188] hover:bg-[#f2f5f1]">
@@ -104,7 +106,7 @@ function CreateGroupModal({ onClose, onSubmit }) {
               Cancel
             </Button>
             <Button type="submit" disabled={submitting}>
-              {submitting ? 'Creating...' : 'Create group'}
+              {submitting ? 'Saving...' : initialGroup ? 'Save changes' : 'Create group'}
             </Button>
           </div>
         </form>
@@ -145,13 +147,41 @@ function EmptyView({ type, onAdd, onAddGroup }) {
   )
 }
 
-export function DashboardPage({ user, onSignOut }) {
-  const [activeView, setActiveView] = useState('dashboard')
+export function DashboardPage({ user, onSignOut, routeView = 'dashboard' }) {
+  const navigate = useNavigate()
+  const activeView = routeView
+  const setActiveView = (view) => navigate(view === 'dashboard' ? '/dashboard' : `/${view}`)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [groupModalOpen, setGroupModalOpen] = useState(false)
+  const [editingGroup, setEditingGroup] = useState(null)
   const [inviteGroup, setInviteGroup] = useState(null)
   const [settlementTransfer, setSettlementTransfer] = useState(null)
+  const [editingExpense, setEditingExpense] = useState(null)
+  const [friendships, setFriendships] = useState([])
+  const [friendEmail, setFriendEmail] = useState('')
+  const [friendError, setFriendError] = useState('')
+  const [friendSubmitting, setFriendSubmitting] = useState(false)
+  const [settlements, setSettlements] = useState([])
+  const [expenseSearch, setExpenseSearch] = useState('')
+  const [expenseCategory, setExpenseCategory] = useState('')
+
+  useEffect(() => {
+    expenseService.getFriends().then(setFriendships).catch((requestError) => setFriendError(requestError.response?.data?.detail || 'Could not load friends.'))
+  }, [user.id])
+  useEffect(() => {
+    expenseService.getSettlements().then((result) => setSettlements(result.items || [])).catch(() => {})
+  }, [user.id])
+
+  const refreshFriends = () => expenseService.getFriends().then(setFriendships).catch(() => setFriendError('Could not refresh friends.'))
+  const sendFriendRequest = async (event) => {
+    event.preventDefault()
+    setFriendSubmitting(true)
+    setFriendError('')
+    try { await expenseService.requestFriend(friendEmail.trim()); setFriendEmail(''); await refreshFriends() }
+    catch (requestError) { setFriendError(requestError.response?.data?.detail || 'Could not send friend request.') }
+    finally { setFriendSubmitting(false) }
+  }
 
   const {
     expenses,
@@ -160,11 +190,16 @@ export function DashboardPage({ user, onSignOut }) {
     balances,
     addExpense,
     addGroup,
+    updateGroup,
+    deleteGroup,
     transfers,
     owed,
     owe,
     total,
     settle,
+    updateExpense,
+    deleteExpense,
+    loadData,
     loading,
     error,
   } = useExpenses(user)
@@ -176,9 +211,12 @@ export function DashboardPage({ user, onSignOut }) {
       ? 'All expenses'
       : activeView === 'groups'
       ? 'Groups'
+      : activeView === 'settlements'
+      ? 'Settlement history'
       : 'Friends'
 
   const visibleExpenses = activeView === 'expenses' ? expenses : expenses.slice(0, 4)
+  const filteredExpenses = visibleExpenses.filter((expense) => (!expenseSearch || (expense.description || '').toLowerCase().includes(expenseSearch.toLowerCase())) && (!expenseCategory || expense.category === expenseCategory))
 
   // Calculate friends with active balances
   const otherUsers = (users || []).filter((u) => u.id !== user.id)
@@ -235,7 +273,7 @@ export function DashboardPage({ user, onSignOut }) {
               <BalanceSummary total={total} owe={owe} owed={owed} />
 
               <div className="grid gap-6 xl:grid-cols-[1.4fr_.8fr]">
-                <ExpenseList expenses={visibleExpenses} currentUser={user} />
+                <ExpenseList expenses={visibleExpenses} currentUser={user} onEdit={setEditingExpense} onDelete={(expense) => window.confirm(`Delete ${expense.description || 'this expense'}?`) && deleteExpense(expense.id)} />
 
                 <div className="space-y-6">
                   <DebtSimplificationCard
@@ -324,10 +362,13 @@ export function DashboardPage({ user, onSignOut }) {
                   <Plus size={16} /> Add expense
                 </Button>
               </div>
+              <div className="flex flex-col gap-2 sm:flex-row"><label className="sr-only" htmlFor="expense-search">Search expenses</label><input id="expense-search" value={expenseSearch} onChange={(event) => setExpenseSearch(event.target.value)} placeholder="Search expenses" className="min-w-0 flex-1 rounded-xl border border-[#dfe8df] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#5a9a6b]" /><label className="sr-only" htmlFor="expense-category">Filter by category</label><select id="expense-category" value={expenseCategory} onChange={(event) => setExpenseCategory(event.target.value)} className="rounded-xl border border-[#dfe8df] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#5a9a6b]"><option value="">All categories</option><option value="food">Food</option><option value="travel">Travel</option><option value="rent">Rent</option><option value="entertainment">Fun</option></select></div>
               <ExpenseList
-                expenses={visibleExpenses}
+                expenses={filteredExpenses}
                 title="All expenses"
                 currentUser={user}
+                onEdit={setEditingExpense}
+                onDelete={(expense) => window.confirm(`Delete ${expense.description || 'this expense'}?`) && deleteExpense(expense.id)}
               />
             </div>
           ) : activeView === 'groups' ? (
@@ -369,48 +410,39 @@ export function DashboardPage({ user, onSignOut }) {
                       >
                         <UserPlus size={16} /> Invite member
                       </Button>
+                      <div className="mt-2 flex gap-2">
+                        <Button variant="ghost" className="flex-1" onClick={() => setEditingGroup(group)}>Edit</Button>
+                        {group.created_by === user.id ? (
+                          <Button variant="ghost" className="flex-1 text-[#bb5e45]" onClick={() => window.confirm(`Delete ${group.name}? This removes its expenses and members.`) && deleteGroup(group.id)}>Delete</Button>
+                        ) : (
+                          <Button variant="ghost" className="flex-1" onClick={() => window.confirm(`Leave ${group.name}?`) && expenseService.leaveGroup(group.id).then(loadData)}>Leave</Button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
               )}
             </div>
+          ) : activeView === 'settlements' ? (
+            <div className="max-w-3xl space-y-4">
+              <div><h1 className="text-2xl font-bold text-[#21372a]">Settlement history</h1><p className="mt-1 text-sm text-[#7e8d82]">Manual settlements change balances only while completed.</p></div>
+              {settlements.length === 0 ? <div className="rounded-2xl border border-[#e3eae2] bg-white p-8 text-center text-sm text-[#8a978d]">No settlements recorded yet.</div> : <div className="space-y-2">{settlements.map((payment) => <div key={payment.id} className="flex items-center gap-3 rounded-2xl border border-[#e3eae2] bg-white p-4"><div className="min-w-0 flex-1"><p className="text-sm font-bold text-[#304336]">{payment.paid_by === user.id ? `You paid user #${payment.paid_to}` : `User #${payment.paid_by} paid you`}</p><p className="text-xs capitalize text-[#8a978d]">{payment.provider} · {payment.status}</p></div><strong className="text-sm text-[#28663c]">{new Intl.NumberFormat(undefined, { style: 'currency', currency: payment.currency || 'USD' }).format(Number(payment.amount))}</strong>{payment.provider === 'manual' && payment.status === 'completed' && <button type="button" className="rounded-lg px-2 py-1 text-xs font-semibold text-[#bb5e45] hover:bg-red-50" onClick={() => window.confirm('Cancel this settlement?') && expenseService.cancelSettlement(payment.id).then(() => expenseService.getSettlements()).then((result) => setSettlements(result.items || []))}>Cancel</button>}</div>)}</div>}
+            </div>
           ) : (
             <div className="max-w-3xl space-y-4">
-              <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold text-[#21372a]">Registered friends</h1>
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <h1 className="text-2xl font-bold text-[#21372a]">Friends</h1>
                 <Button onClick={() => setModalOpen(true)}>
                   <Plus size={16} /> Add expense
                 </Button>
               </div>
-              {otherUsers.length === 0 ? (
-                <EmptyView
-                  type="friends"
-                  onAdd={() => setModalOpen(true)}
-                  onAddGroup={() => setGroupModalOpen(true)}
-                />
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {otherUsers.map((person) => {
-                    const initials = (person.username || person.email || 'U')
-                      .slice(0, 2)
-                      .toUpperCase()
-                    return (
-                      <div
-                        key={person.id}
-                        className="flex items-center gap-3 rounded-2xl border border-[#e3eae2] bg-white p-4 shadow-sm"
-                      >
-                        <Avatar initials={initials} color="#f2b77d" />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-bold text-[#304336]">
-                            {person.username || person.email}
-                          </p>
-                          <p className="text-xs text-[#8a978d]">{person.email}</p>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
+              <form onSubmit={sendFriendRequest} className="flex flex-col gap-2 rounded-2xl border border-[#e3eae2] bg-white p-4 shadow-sm sm:flex-row">
+                <label className="sr-only" htmlFor="friend-email">Friend email</label>
+                <input id="friend-email" required type="email" value={friendEmail} onChange={(event) => setFriendEmail(event.target.value)} placeholder="friend@example.com" className="min-w-0 flex-1 rounded-xl border border-[#dfe8df] px-3 py-2.5 text-sm outline-none focus:border-[#5a9a6b]" />
+                <Button type="submit" disabled={friendSubmitting}>{friendSubmitting ? 'Sending...' : 'Add friend'}</Button>
+              </form>
+              {friendError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{friendError}</div>}
+              {friendships.length === 0 ? <EmptyView type="friends" onAdd={() => setModalOpen(true)} onAddGroup={() => setGroupModalOpen(true)} /> : <div className="space-y-3">{friendships.map((friendship) => <div key={friendship.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#e3eae2] bg-white p-4 shadow-sm"><Avatar initials={(friendship.other_user?.username || 'U').slice(0, 2).toUpperCase()} color="#f2b77d" /><div className="min-w-0 flex-1"><p className="text-sm font-bold text-[#304336]">{friendship.other_user?.username || friendship.other_user?.email}</p><p className="text-xs text-[#8a978d] capitalize">{friendship.status}</p></div>{friendship.status === 'pending' && friendship.addressee_id === user.id && <><Button variant="secondary" onClick={() => expenseService.acceptFriend(friendship.id).then(refreshFriends)}>Accept</Button><Button variant="ghost" onClick={() => expenseService.declineFriend(friendship.id).then(refreshFriends)}>Decline</Button></>}</div>)}</div>}
             </div>
           )}
 
@@ -423,12 +455,25 @@ export function DashboardPage({ user, onSignOut }) {
               currentUser={user}
             />
           )}
+          {editingExpense && (
+            <AddExpenseModal
+              initialExpense={editingExpense}
+              onClose={() => setEditingExpense(null)}
+              onSubmit={(payload) => updateExpense(editingExpense.id, payload)}
+              groups={groups}
+              users={users}
+              currentUser={user}
+            />
+          )}
 
           {groupModalOpen && (
             <CreateGroupModal
               onClose={() => setGroupModalOpen(false)}
               onSubmit={addGroup}
             />
+          )}
+          {editingGroup && (
+            <CreateGroupModal initialGroup={editingGroup} onClose={() => setEditingGroup(null)} onSubmit={(payload) => updateGroup(editingGroup.id, payload)} />
           )}
 
           {inviteGroup && (

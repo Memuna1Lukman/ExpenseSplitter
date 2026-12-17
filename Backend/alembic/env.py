@@ -9,11 +9,14 @@ from raw.config import settings
 
 config = context.config
 
-db_url = (
-    f"postgresql://{settings.database_username}:{quote_plus(settings.database_password)}"
-    f"@{settings.database_hostname}:{settings.database_port}/{settings.database_name}"
-    f"?sslmode=require"
-)
+if settings.database_hostname.startswith("postgresql://"):
+    db_url = settings.database_hostname
+else:
+    ssl = "?sslmode=require" if settings.database_hostname not in {"localhost", "127.0.0.1", "postgres"} else ""
+    db_url = (
+        f"postgresql://{settings.database_username}:{quote_plus(settings.database_password)}"
+        f"@{settings.database_hostname}:{settings.database_port}/{settings.database_name}{ssl}"
+    )
 config.set_main_option("sqlalchemy.url", db_url.replace("%", "%%"))
 
 if config.config_file_name is not None:

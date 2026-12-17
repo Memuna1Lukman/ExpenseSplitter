@@ -5,8 +5,14 @@ const api = axios.create({
   withCredentials: true,
 });
 
+let csrfToken = '';
+export const setCsrfToken = (token) => { csrfToken = token || '' };
+
 // automatically attach the JWT token to every request, if we have one
 api.interceptors.request.use((config) => {
+  if (csrfToken && ['post', 'put', 'patch', 'delete'].includes(config.method?.toLowerCase())) {
+    config.headers['X-CSRF-Token'] = csrfToken
+  }
   return config;
 });
 

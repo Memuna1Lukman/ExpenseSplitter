@@ -11,6 +11,9 @@ class Users(Base):
     username = Column(String, unique=True, nullable=False)
     email = Column(String, nullable=False, unique=True)
     password = Column(String, nullable=True)
+    failed_login_attempts = Column(Integer, nullable=False, server_default="0")
+    locked_until = Column(DateTime(timezone=True), nullable=True)
+    auth_version = Column(Integer, nullable=False, server_default="0")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -51,6 +54,10 @@ class Expenses(Base):
     amount = Column(DECIMAL(10, 2), nullable=False)
     description = Column(String, nullable=True)
     category = Column(String, nullable=True)
+    split_type = Column(String, nullable=False, server_default="equal")
+    notes = Column(String, nullable=True)
+    currency = Column(String(3), nullable=False, server_default="USD")
+    receipt_key = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     __table_args__ = (CheckConstraint("amount > 0", name="ck_expense_amount_positive"),)
@@ -126,3 +133,23 @@ class Invitation(Base):
 
     group = relationship("Groups")
     inviter = relationship("Users")
+
+
+class Friendships(Base):
+    __tablename__ = "friendships"
+
+    id = Column(Integer, primary_key=True)
+    requester_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    addressee_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    status = Column(String, nullable=False, server_default="pending")
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    responded_at = Column(DateTime(timezone=True), nullable=True)
+
+    requester = relationship("Users", foreign_keys=[requester_id])
+    addressee = relationship("Users", foreign_keys=[addressee_id])
+
+    __table_args__ = (
+        UniqueConstraint("requester_id", "addressee_id", name="uq_friendship_direction"),
+        CheckConstraint("requester_id <> addressee_id", name="ck_friendship_not_self"),
+        Index("ix_friendships_participants", "requester_id", "addressee_id"),
+    )

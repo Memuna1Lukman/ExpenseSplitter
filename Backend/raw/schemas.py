@@ -3,17 +3,25 @@ from enum import Enum
 from pydantic import BaseModel,EmailStr, Field, model_validator
 from typing import List, Optional
 from datetime import datetime
+from uuid import uuid4
 
 
 class TokenData(BaseModel):
     id: Optional[int]= None
+    auth_version: Optional[int] = None
 
 
 
 class UserCreate(BaseModel):
     username: str
     email: EmailStr
-    password: str
+    password: str = Field(min_length=8, max_length=128)
+
+    @model_validator(mode="after")
+    def strong_password(self):
+        if not any(char.isupper() for char in self.password) or not any(char.isdigit() for char in self.password):
+            raise ValueError("Password must contain an uppercase letter and a number")
+        return self
 
 class UserOut(BaseModel):
     id: int
@@ -24,7 +32,7 @@ class UserOut(BaseModel):
         from_attributes = True  # lets Pydantic read from the ORM object    
 
 class CreateGroup(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=120)
     description: Optional[str] = None
     created_by: Optional[int] = None
 
@@ -89,6 +97,23 @@ class PostMembers(BaseModel):
     joined_at: Optional[datetime] = None
     class Config:
         from_attributes = True  # lets Pydantic read from the ORM object
+
+
+class FriendshipCreate(BaseModel):
+    email: EmailStr
+
+
+class FriendshipOut(BaseModel):
+    id: int
+    requester_id: int
+    addressee_id: int
+    status: str
+    created_at: datetime | None = None
+    responded_at: datetime | None = None
+    other_user: UserOut | None = None
+
+    class Config:
+        from_attributes = True
         
 
 # class CreateExpense(BaseModel):
@@ -143,6 +168,8 @@ class CreateExpense(BaseModel):
     amount: Decimal = Field(gt=0, decimal_places=2)
     description: Optional[str] = None
     category: Optional[str] = None
+    notes: Optional[str] = Field(default=None, max_length=2000)
+    currency: str = Field(default="USD", min_length=3, max_length=3)
     split_type: Optional[SplitType] = SplitType.equal
     splits: Optional[List[SplitInput]] = None  # who is involved, and their value if exact/percentage
 
@@ -159,6 +186,11 @@ class CreateExpense(BaseModel):
                 if self.split_type == SplitType.percentage and split.value is not None and split.value > 100:
                     raise ValueError("Percentages cannot exceed 100")
         return self
+
+
+class UpdateExpense(CreateExpense):
+    paid_by: Optional[int] = None
+
 
 class SplitOut(BaseModel):
     user_id: int
@@ -178,6 +210,10 @@ class GetExpenseDetail(BaseModel):
     amount: Decimal
     description: str | None = None
     category: str | None = None
+    split_type: SplitType = SplitType.equal
+    notes: str | None = None
+    currency: str = "USD"
+    receipt_key: str | None = None
     created_at: datetime
     group_name: Optional[str] = None
     splits: List[SplitOut]
@@ -185,12 +221,25 @@ class GetExpenseDetail(BaseModel):
     class Config:
         from_attributes = True
 
+
+class ExpensePage(BaseModel):
+    items: List[GetExpenseDetail]
+    page: int
+    page_size: int
+    total: int
+
 class PasswordResetRequest(BaseModel):
     email: EmailStr
 
 class PasswordResetSubmit(BaseModel):
     token: str
-    new_password: str
+    new_password: str = Field(min_length=8, max_length=128)
+
+    @model_validator(mode="after")
+    def strong_password(self):
+        if not any(char.isupper() for char in self.new_password) or not any(char.isdigit() for char in self.new_password):
+            raise ValueError("Password must contain an uppercase letter and a number")
+        return self
 
 class OTPRequest(BaseModel):
     email: EmailStr
@@ -210,7 +259,9 @@ class ManualSettlement(BaseModel):
     group_id: Optional[int] = None
     paid_to: int
     amount: Decimal = Field(gt=0, decimal_places=2)
-    idempotency_key: Optional[str] = Field(default=None, min_length=8, max_length=128)
+    idempotency_key: str = Field(default_factory=lambda: str(uuid4()), min_length=8, max_length=128)
+
+
 
 
 class PaymentOut(BaseModel):
@@ -227,3 +278,10 @@ class PaymentOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class SettlementPage(BaseModel):
+    items: List[PaymentOut]
+    page: int
+    page_size: int
+    total: int

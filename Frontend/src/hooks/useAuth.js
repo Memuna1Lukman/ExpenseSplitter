@@ -20,10 +20,11 @@ export function useAuth() {
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-
+  // Validate the browser's cached profile; later 401 responses clear it.
   useEffect(() => {
     if (user) {
-      authService.getMe()
+      authService.getCsrf()
+        .then(() => authService.getMe())
         .then((userData) => {
           const formatted = {
             id: userData.id,
@@ -33,7 +34,7 @@ export function useAuth() {
             initials: getInitials(userData.username),
           }
           localStorage.setItem('splitwise_user', JSON.stringify(formatted))
-          setUser(formatted)
+          setUser((current) => current?.id === formatted.id && current?.email === formatted.email && current?.username === formatted.username ? current : formatted)
         })
         .catch(() => {
           localStorage.removeItem('splitwise_user')

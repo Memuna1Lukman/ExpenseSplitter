@@ -73,22 +73,43 @@ def get_group_balances(group_id:int,db:Session = Depends(get_db)):
 
     return net
 
+
+def get_personal_balances(user_id: int, db: Session) -> dict:
+    net = defaultdict(Decimal)
+    splits = db.query(models.ExpenseSplit, models.Expenses).join(
+        models.Expenses, models.ExpenseSplit.expense_id == models.Expenses.id
+    ).filter(models.Expenses.group_id.is_(None), models.ExpenseSplit.is_settled == False).all()
+    for split, expense in splits:
+        if split.user_id != expense.paid_by and user_id in (split.user_id, expense.paid_by):
+            net[(split.user_id, expense.paid_by)] += split.amount_owed
+    payments = db.query(models.Payments).filter(models.Payments.group_id.is_(None), models.Payments.status == "completed").all()
+    for payment in payments:
+        if user_id in (payment.paid_by, payment.paid_to):
+            net[(payment.paid_by, payment.paid_to)] -= payment.amount
+    return net
+
 def simplify_balances(net: dict) -> list[dict]:
-    seen = set()
-    result = []
-
-    for (a,b), amount in net.items():
-        if (a,b) in seen or (b,a) in seen:
+    totals = defaultdict(Decimal)
+    for (ower, creditor), amount in net.items():
+        if amount <= 0:
             continue
-        seen.add((a, b))
-        seen.add((b, a))
-        reverse_amount = net.get((b, a), Decimal("0"))
-        final = amount - reverse_amount  # net owed from a to b
-        if final > 0:
-            result.append({"from_user": a, "to_user": b, "amount": final})
-        elif final < 0:
-            result.append({"from_user": b, "to_user": a, "amount": -final})
-        # if final == 0, they're settled up — skip
+        totals[ower] -= amount
+        totals[creditor] += amount
 
-    return result    
-
+    debtors = [[user, -amount] for user, amount in totals.items() if amount < 0]
+    creditors = [[user, amount] for user, amount in totals.items() if amount > 0]
+    debtors.sort(key=lambda item: item[1], reverse=True)
+    creditors.sort(key=lambda item: item[1], reverse=True)
+    result = []
+    debtor_index = creditor_index = 0
+    while debtor_index < len(debtors) and creditor_index < len(creditors):
+        amount = min(debtors[debtor_index][1], creditors[creditor_index][1]).quantize(Decimal("0.01"))
+        if amount > 0:
+            result.append({"from_user": debtors[debtor_index][0], "to_user": creditors[creditor_index][0], "amount": amount})
+        debtors[debtor_index][1] -= amount
+        creditors[creditor_index][1] -= amount
+        if debtors[debtor_index][1] <= Decimal("0.00"):
+            debtor_index += 1
+        if creditors[creditor_index][1] <= Decimal("0.00"):
+            creditor_index += 1
+    return result

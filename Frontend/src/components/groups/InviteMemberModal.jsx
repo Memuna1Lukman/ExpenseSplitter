@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CheckCircle2, Copy, Mail, X } from 'lucide-react'
 import { Button } from '../ui/Button'
-import { createGroupInvite } from '../../services/expenseService'
+import { createGroupInvite, getGroupInvites, revokeInvite } from '../../services/expenseService'
 
 export function InviteMemberModal({ group, onClose }) {
   const [email, setEmail] = useState('')
@@ -9,6 +9,11 @@ export function InviteMemberModal({ group, onClose }) {
   const [submitting, setSubmitting] = useState(false)
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState('')
+  const [invites, setInvites] = useState([])
+
+  useEffect(() => {
+    getGroupInvites(group.id).then(setInvites).catch(() => setError('Could not load invite history.'))
+  }, [group.id])
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -19,6 +24,7 @@ export function InviteMemberModal({ group, onClose }) {
     try {
       const createdInvite = await createGroupInvite(group.id, email.trim())
       setInvite(createdInvite)
+      setInvites((current) => [createdInvite, ...current])
     } catch (requestError) {
       setError(requestError.response?.data?.detail || 'Could not create this invite. Please try again.')
     } finally {
@@ -125,6 +131,13 @@ export function InviteMemberModal({ group, onClose }) {
               </Button>
             </div>
           </form>
+        )}
+
+        {invites.length > 0 && (
+          <section className="mt-6 border-t border-[#edf1ec] pt-5">
+            <h3 className="text-sm font-bold text-[#304336]">Invite history</h3>
+            <div className="mt-3 space-y-2">{invites.map((item) => <div key={item.id} className="flex items-center gap-2 rounded-xl bg-[#fbfcfa] p-2.5 text-xs"><span className="min-w-0 flex-1 truncate">{item.invited_email}</span><span className="capitalize text-[#718076]">{item.status}</span>{item.status === 'pending' && <button type="button" className="font-semibold text-[#bb5e45]" onClick={() => revokeInvite(group.id, item.id).then(() => setInvites((current) => current.map((inviteItem) => inviteItem.id === item.id ? { ...inviteItem, status: 'revoked' } : inviteItem))).catch(() => setError('Could not revoke invite.'))}>Cancel</button>}</div>)}</div>
+          </section>
         )}
       </div>
     </div>

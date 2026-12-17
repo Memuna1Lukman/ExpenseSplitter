@@ -1,7 +1,7 @@
 import { Filter } from 'lucide-react'
 import { ExpenseItem } from './ExpenseItem'
 
-export function ExpenseList({ expenses, title = 'Recent expenses', currentUser }) {
+export function ExpenseList({ expenses, title = 'Recent expenses', currentUser, onEdit, onDelete }) {
   return (
     <section className="rounded-2xl border border-[#e3eae2] bg-white p-5 shadow-[0_4px_20px_rgba(38,59,45,.04)]">
       <div className="mb-2 flex items-center justify-between">
@@ -15,7 +15,7 @@ export function ExpenseList({ expenses, title = 'Recent expenses', currentUser }
       </div>
       {expenses.length ? (
         expenses.map((expense) => (
-          <ExpenseItem key={expense.id} expense={expense} currentUser={currentUser} />
+          <ExpenseItem key={expense.id} expense={expense} currentUser={currentUser} onEdit={onEdit} onDelete={onDelete} />
         ))
       ) : (
         <p className="py-10 text-center text-sm text-[#8a978d]">

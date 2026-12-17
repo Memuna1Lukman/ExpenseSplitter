@@ -12,6 +12,7 @@ from decimal import Decimal
 
 from raw.schemas import SplitInput, SplitType
 from raw.split_expense import calculate_splits
+from raw.split_expense import simplify_balances
 
 
 def test_equal_splits_allocate_remainder_cents_exactly():
@@ -36,3 +37,13 @@ def test_exact_split_rejects_mismatch():
         assert "don't sum" in str(error)
     else:
         raise AssertionError("mismatched exact split was accepted")
+
+
+def test_debt_simplification_handles_cycles_and_cancels_reverse_debts():
+    result = simplify_balances({(1, 2): Decimal("10.00"), (2, 3): Decimal("10.00"), (3, 1): Decimal("10.00")})
+    assert result == []
+    result = simplify_balances({(1, 2): Decimal("10.00"), (2, 1): Decimal("3.00"), (3, 2): Decimal("7.00")})
+    assert result == [
+        {"from_user": 1, "to_user": 2, "amount": Decimal("7.00")},
+        {"from_user": 3, "to_user": 2, "amount": Decimal("7.00")},
+    ]

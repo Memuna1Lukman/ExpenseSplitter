@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from decimal import Decimal
@@ -33,6 +33,8 @@ def _outstanding(db: Session, payer_id: int, payee_id: int, group_id: int | None
 def _validate_payment_target(payment, db, current_user):
     if payment.paid_to == current_user.id:
         raise HTTPException(status_code=400, detail="Cannot pay yourself")
+    if not db.query(models.Users.id).filter(models.Users.id == payment.paid_to).first():
+        raise HTTPException(status_code=404, detail="Payee not found")
     if payment.group_id is not None:
         members = db.query(models.GroupMembers.user_id).filter(models.GroupMembers.group_id == payment.group_id).all()
         member_ids = {row[0] for row in members}
@@ -77,6 +79,27 @@ def record_manual_settlement(
         raise HTTPException(status_code=409, detail="This settlement request was already processed")
     db.refresh(record)
     return record
+
+
+@router.get("/", response_model=schemas.SettlementPage)
+def list_settlements(page: int = Query(1, ge=1), page_size: int = Query(25, ge=1, le=100), db: Session = Depends(get_db), current_user: models.Users = Depends(oauth.get_current_user)):
+    query = db.query(models.Payments).filter((models.Payments.paid_by == current_user.id) | (models.Payments.paid_to == current_user.id))
+    total = query.count()
+    items = query.order_by(models.Payments.created_at.desc()).offset((page - 1) * page_size).limit(page_size).all()
+    return {"items": items, "page": page, "page_size": page_size, "total": total}
+
+
+@router.delete("/{payment_id}", status_code=status.HTTP_204_NO_CONTENT)
+def cancel_settlement(payment_id: int, db: Session = Depends(get_db), current_user: models.Users = Depends(oauth.get_current_user)):
+    payment = db.query(models.Payments).filter(models.Payments.id == payment_id).first()
+    if not payment:
+        raise HTTPException(status_code=404, detail="Settlement not found")
+    if current_user.id not in (payment.paid_by, payment.paid_to):
+        raise HTTPException(status_code=403, detail="Not authorized")
+    if payment.provider != "manual" or payment.status != "completed":
+        raise HTTPException(status_code=400, detail="Only completed manual settlements can be cancelled")
+    payment.status = "cancelled"
+    db.commit()
 
 
 @router.get("/{payment_id}", response_model=schemas.PaymentOut)

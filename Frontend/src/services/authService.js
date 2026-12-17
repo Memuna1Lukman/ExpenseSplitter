@@ -1,4 +1,4 @@
-import api from "./api";
+import api, { setCsrfToken } from "./api";
 
 export const signup = async (username, email, password) => {
   const response = await api.post("/users/", { username, email, password });
@@ -7,6 +7,7 @@ export const signup = async (username, email, password) => {
 
 export const login = async (email, password) => {
   const response = await api.post("/auth/login", { username: email, password });
+  setCsrfToken(response.data.csrf_token)
   return response.data;
 };
 
@@ -14,6 +15,12 @@ export const getMe = async () => {
   const response = await api.get("/users/me");
   return response.data;
 };
+
+export const getCsrf = async () => {
+  const response = await api.get('/auth/csrf')
+  setCsrfToken(response.data.csrf_token)
+  return response.data.csrf_token
+}
 
 export const logout = async () => {
   try {

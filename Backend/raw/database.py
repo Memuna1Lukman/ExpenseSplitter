@@ -7,11 +7,14 @@ import redis.asyncio as redis
 # Connect to Redis instance
 redis_client = redis.from_url(settings.redis_url, decode_responses=True)
 
-SQLALCHEMY_DATABASE_URL = (
-    f'postgresql://{settings.database_username}:{settings.database_password}'
-    f'@{settings.database_hostname}:{settings.database_port}/{settings.database_name}'
-    f'?sslmode=require'
-)
+if settings.database_hostname.startswith("postgresql://"):
+    SQLALCHEMY_DATABASE_URL = settings.database_hostname
+else:
+    ssl = "?sslmode=require" if settings.database_hostname not in {"localhost", "127.0.0.1", "postgres"} else ""
+    SQLALCHEMY_DATABASE_URL = (
+        f'postgresql://{settings.database_username}:{settings.database_password}'
+        f'@{settings.database_hostname}:{settings.database_port}/{settings.database_name}{ssl}'
+    )
 
 engine = create_engine(SQLALCHEMY_DATABASE_URL)
 
@@ -29,5 +32,4 @@ def get_db():
         yield db
     finally:
         db.close()
-
 

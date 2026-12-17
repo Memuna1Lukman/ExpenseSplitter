@@ -3,7 +3,7 @@ from .. import models, schemas, oauth
 from ..database import get_db
 from sqlalchemy.orm import Session
 from typing import List
-from ..split_expense import get_group_balances, simplify_balances
+from ..split_expense import get_group_balances, get_personal_balances, simplify_balances
 
 
 router = APIRouter(
@@ -78,7 +78,7 @@ def update_groups(id:int,group:schemas.CreateGroup,db:Session = Depends(get_db),
     )
     if check_id.created_by != current_user.id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail = f"You have no groups created")
-    query_id.update(group.model_dump(exclude_unset=True),synchronize_session=False)
+    query_id.update(group.model_dump(exclude_unset=True, exclude={"created_by"}),synchronize_session=False)
     db.commit()
     db.refresh(check_id)
     return check_id
@@ -174,6 +174,8 @@ def get_all_balances(db: Session = Depends(get_db), current_user: models.Users =
         models.GroupMembers.user_id == current_user.id
     ).all()]
     net = {}
+    for balance, amount in get_personal_balances(current_user.id, db).items():
+        net[balance] = net.get(balance, 0) + amount
     for group_id in group_ids:
         group_net = get_group_balances(group_id, db)
         for balance, amount in group_net.items():
@@ -194,6 +196,8 @@ def remove_member(id: int, user_id: int, db: Session = Depends(get_db), current_
     # allow: the group creator removing anyone, OR a user removing themselves
     if current_user.id != group.created_by and current_user.id != user_id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to remove this member")
+    if user_id == group.created_by:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The group owner cannot remove themselves")
     membership = db.query(models.GroupMembers).filter(
         models.GroupMembers.group_id == id,
         models.GroupMembers.user_id == user_id
@@ -204,6 +208,20 @@ def remove_member(id: int, user_id: int, db: Session = Depends(get_db), current_
     db.delete(membership)
     db.commit()
     return 
+
+
+@router.post("/{id}/leave", status_code=status.HTTP_204_NO_CONTENT)
+def leave_group(id: int, db: Session = Depends(get_db), current_user: models.Users = Depends(oauth.get_current_user)):
+    group = db.query(models.Groups).filter(models.Groups.id == id).first()
+    if not group:
+        raise HTTPException(status_code=404, detail="Group not found")
+    if group.created_by == current_user.id:
+        raise HTTPException(status_code=400, detail="The group owner must transfer ownership before leaving")
+    membership = db.query(models.GroupMembers).filter(models.GroupMembers.group_id == id, models.GroupMembers.user_id == current_user.id).first()
+    if not membership:
+        raise HTTPException(status_code=404, detail="You are not a member of this group")
+    db.delete(membership)
+    db.commit()
 
     
 @router.get("/{id}/balances",response_model=List[schemas.BalanceOut])

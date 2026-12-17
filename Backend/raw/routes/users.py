@@ -1,6 +1,7 @@
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 from .. import models, utils, schemas, oauth
 from ..database import get_db
 from sqlalchemy.exc import IntegrityError
@@ -43,10 +44,15 @@ def get_all_users(
     group_ids = [row[0] for row in db.query(models.GroupMembers.group_id).filter(
         models.GroupMembers.user_id == current_user.id
     ).all()]
-    if not group_ids:
-        return []
-    user_ids = {row[0] for row in db.query(models.GroupMembers.user_id).filter(
-        models.GroupMembers.group_id.in_(group_ids)
-    ).all()}
+    user_ids = set()
+    if group_ids:
+        user_ids.update(row[0] for row in db.query(models.GroupMembers.user_id).filter(
+            models.GroupMembers.group_id.in_(group_ids)
+        ).all())
+    friend_rows = db.query(models.Friendships).filter(
+        models.Friendships.status == "accepted",
+        or_(models.Friendships.requester_id == current_user.id, models.Friendships.addressee_id == current_user.id),
+    ).all()
+    user_ids.update(row.addressee_id if row.requester_id == current_user.id else row.requester_id for row in friend_rows)
     user_ids.discard(current_user.id)
     return db.query(models.Users).filter(models.Users.id.in_(user_ids)).order_by(models.Users.username).all()

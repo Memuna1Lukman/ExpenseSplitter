@@ -11,18 +11,24 @@ const categories = [
   { id: 'entertainment', label: 'Fun' },
 ]
 
-export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], currentUser }) {
-  const [form, setForm] = useState({
-    description: '',
-    amount: '',
-    category: 'food',
-    groupId: groups.length > 0 ? String(groups[0].id) : '',
-    split: 'equal',
-  })
-  const [selectedUserIds, setSelectedUserIds] = useState([])
+export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], currentUser, initialExpense = null }) {
+  const [form, setForm] = useState(() => ({
+    description: initialExpense?.description || '', amount: initialExpense?.amount || '',
+    category: initialExpense?.category || 'food', notes: initialExpense?.notes || '',
+    currency: initialExpense?.currency || 'USD', groupId: initialExpense?.group_id ? String(initialExpense.group_id) : '',
+    split: initialExpense?.split_type || 'equal',
+    splitValues: Object.fromEntries((initialExpense?.splits || []).map((split) => [split.user_id, split.amount_owed])),
+  }))
+  const [selectedUserIds, setSelectedUserIds] = useState(() => (initialExpense?.splits || []).map((split) => split.user_id))
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
   const [groupMembers, setGroupMembers] = useState([])
+
+  useEffect(() => {
+    const closeOnEscape = (event) => { if (event.key === 'Escape' && !submitting) onClose() }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [onClose, submitting])
 
   useEffect(() => {
     if (!form.groupId) {
@@ -91,6 +97,8 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
         amount: Number(form.amount),
         description: form.description,
         category: form.category,
+        notes: form.notes,
+        currency: form.currency,
         split_type: form.split,
         splits,
       }
@@ -114,9 +122,9 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
         <div className="mb-6 flex items-start justify-between">
           <div>
             <p className="mb-1 text-xs font-bold uppercase tracking-[.16em] text-[#59916b]">
-              New transaction
+              {initialExpense ? 'Edit transaction' : 'New transaction'}
             </p>
-            <h2 className="text-2xl font-bold tracking-tight text-[#21372a]">Add an expense</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-[#21372a]">{initialExpense ? 'Edit expense' : 'Add an expense'}</h2>
             <p className="mt-1 text-sm text-[#89968d]">Written directly to your backend database.</p>
           </div>
           <button onClick={onClose} className="rounded-xl p-2 text-[#849188] hover:bg-[#f2f5f1]">
@@ -182,6 +190,11 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
                 ))}
               </select>
             </label>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block"><span className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#718076]">Notes</span><textarea value={form.notes} onChange={(e) => update('notes', e.target.value)} rows="2" placeholder="Optional details" className="w-full rounded-xl border border-[#dfe8df] bg-[#fbfcfa] px-3.5 py-3 text-sm outline-none focus:border-[#5a9a6b]" /></label>
+            <label className="block"><span className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#718076]">Currency</span><input required maxLength="3" value={form.currency} onChange={(e) => update('currency', e.target.value.toUpperCase())} className="w-full rounded-xl border border-[#dfe8df] bg-[#fbfcfa] px-3.5 py-3 text-sm uppercase outline-none focus:border-[#5a9a6b]" /></label>
           </div>
 
           {otherUsers.length > 0 && (
@@ -305,7 +318,7 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
                   <Loader2 size={16} className="animate-spin" /> Saving...
                 </span>
               ) : (
-                'Save expense'
+                initialExpense ? 'Save changes' : 'Save expense'
               )}
             </Button>
           </div>

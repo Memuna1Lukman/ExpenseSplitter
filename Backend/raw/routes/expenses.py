@@ -154,10 +154,22 @@ def create_expense(
             # default: personal expense for the payer
             splits_to_use = [schemas.SplitInput(user_id=current_user.id)]
 
-    # validate no duplicate user_ids
+    # Validate the entire participant set server-side. The browser is only a convenience.
     user_ids = [s.user_id for s in splits_to_use]
     if len(user_ids) != len(set(user_ids)):
         raise HTTPException(status_code=400, detail="Duplicate users in split")
+
+    existing_ids = {row[0] for row in db.query(models.Users.id).filter(models.Users.id.in_(user_ids)).all()}
+    missing_ids = set(user_ids) - existing_ids
+    if missing_ids:
+        raise HTTPException(status_code=400, detail="Every split participant must be a valid user")
+    if expense.group_id is not None:
+        member_ids = {row[0] for row in db.query(models.GroupMembers.user_id).filter(
+            models.GroupMembers.group_id == expense.group_id,
+            models.GroupMembers.user_id.in_(user_ids),
+        ).all()}
+        if member_ids != set(user_ids):
+            raise HTTPException(status_code=400, detail="Every split participant must belong to the group")
 
     split_type = expense.split_type or schemas.SplitType.equal
 
@@ -187,6 +199,9 @@ def create_expense(
             is_settled=False
         ))
 
+    if sum(item["amount_owed"] for item in calculated_splits) != expense.amount:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Split amounts must add up to the expense total")
     db.commit()
     db.refresh(new_expense)
     return _build_expense_detail(new_expense, db)

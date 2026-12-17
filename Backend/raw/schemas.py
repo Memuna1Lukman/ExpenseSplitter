@@ -1,6 +1,6 @@
 from decimal import Decimal
 from enum import Enum
-from pydantic import BaseModel,EmailStr
+from pydantic import BaseModel,EmailStr, Field, model_validator
 from typing import List, Optional
 from datetime import datetime
 
@@ -140,11 +140,25 @@ class SplitInput(BaseModel):
 
 class CreateExpense(BaseModel):
     group_id: Optional[int] = None
-    amount: Decimal
+    amount: Decimal = Field(gt=0, decimal_places=2)
     description: Optional[str] = None
     category: Optional[str] = None
     split_type: Optional[SplitType] = SplitType.equal
     splits: Optional[List[SplitInput]] = None  # who is involved, and their value if exact/percentage
+
+    @model_validator(mode="after")
+    def validate_split_values(self):
+        if self.splits is not None and not self.splits:
+            raise ValueError("At least one split participant is required")
+        if self.splits:
+            for split in self.splits:
+                if self.split_type in (SplitType.exact, SplitType.percentage) and split.value is None:
+                    raise ValueError(f"A value is required for {self.split_type.value} splits")
+                if split.value is not None and split.value < 0:
+                    raise ValueError("Split values cannot be negative")
+                if self.split_type == SplitType.percentage and split.value is not None and split.value > 100:
+                    raise ValueError("Percentages cannot exceed 100")
+        return self
 
 class SplitOut(BaseModel):
     user_id: int
@@ -198,6 +212,14 @@ class InitiateMomoPayment(BaseModel):
     amount: Decimal
     phone_number: str   # the payer's MoMo number (use a MTN test number for now)
     note: Optional[str] = None
+    idempotency_key: Optional[str] = Field(default=None, min_length=8, max_length=128)
+
+
+class ManualSettlement(BaseModel):
+    group_id: Optional[int] = None
+    paid_to: int
+    amount: Decimal = Field(gt=0, decimal_places=2)
+    idempotency_key: Optional[str] = Field(default=None, min_length=8, max_length=128)
 
 
 class PaymentOut(BaseModel):
@@ -209,6 +231,7 @@ class PaymentOut(BaseModel):
     provider: Optional[str]
     provider_reference_id: Optional[str]
     status: str
+    idempotency_key: Optional[str] = None
     created_at: datetime
 
     class Config:

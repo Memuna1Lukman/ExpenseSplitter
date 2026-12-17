@@ -1,4 +1,4 @@
-from decimal import Decimal,ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP
 from typing import List
 from . import schemas, models
 from collections import defaultdict
@@ -13,8 +13,7 @@ def calculate_splits(amount:Decimal,split_type:schemas.SplitType,splits:List[sch
         return []
     if split_type == schemas.SplitType.equal:
         base_share = (amount/n).quantize(Decimal("0.01"),rounding=ROUND_HALF_UP)
-        total_so_far = base_share * n
-        remainder_cents = int(round((amount - total_so_far) * 100))
+        remainder_cents = int((amount * 100) - (base_share * 100 * n))
 
         results = []
         for i, s in enumerate(splits):
@@ -24,21 +23,21 @@ def calculate_splits(amount:Decimal,split_type:schemas.SplitType,splits:List[sch
             results.append({"user_id": s.user_id, "amount_owed": share})
         return results
     elif split_type == schemas.SplitType.exact:
-        total = sum(s.value for s in splits)
+        total = sum((s.value or Decimal("0")) for s in splits)
         if total != amount:
             raise ValueError(f"Exact amounts ({total}) don't sum to total expense ({amount})")
-        return [{"user_id": s.user_id, "amount_owed": s.value} for s in splits]
+        return [{"user_id": s.user_id, "amount_owed": (s.value or Decimal("0")).quantize(Decimal("0.01"))} for s in splits]
     elif split_type == schemas.SplitType.percentage:
-        total = sum(s.value for s in splits)
+        total = sum((s.value or Decimal("0")) for s in splits)
         if total != 100:
             raise ValueError(f"Percentages sum to {total}, must be 100")
-        return [
-            {
-                "user_id": s.user_id,
-                "amount_owed": (amount * s.value / 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            }
-            for s in splits
-        ]
+        raw = [(amount * (s.value or Decimal("0")) / 100) for s in splits]
+        rounded = [value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) for value in raw]
+        remainder_cents = int((amount - sum(rounded)) * 100)
+        step = 1 if remainder_cents > 0 else -1
+        for index in range(abs(remainder_cents)):
+            rounded[index % n] += Decimal("0.01") * step
+        return [{"user_id": s.user_id, "amount_owed": rounded[i]} for i, s in enumerate(splits)]
 
 
 
@@ -65,7 +64,10 @@ def get_group_balances(group_id:int,db:Session = Depends(get_db)):
 
 
     # Step B: subtract direct payments already made in this group
-    payments = db.query(models.Payments).filter(models.Payments.group_id == group_id).all()
+    payments = db.query(models.Payments).filter(
+        models.Payments.group_id == group_id,
+        models.Payments.status == "completed",
+    ).all()
     for p in payments:
         net[(p.paid_by, p.paid_to)] -= p.amount
 
@@ -89,5 +91,4 @@ def simplify_balances(net: dict) -> list[dict]:
         # if final == 0, they're settled up — skip
 
     return result    
-
 

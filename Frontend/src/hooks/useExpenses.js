@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import * as expenseService from '../services/expenseService'
-import { calculateBalances, simplifyDebts } from '../services/debtSimplificationService'
 
 export function useExpenses(user) {
   const [expenses, setExpenses] = useState([])
@@ -8,37 +7,30 @@ export function useExpenses(user) {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [serverBalances, setServerBalances] = useState([])
 
   const loadData = useCallback(async () => {
     if (!user || !user.id) return
     setLoading(true)
     setError(null)
     try {
-      const [fetchedExpenses, fetchedGroups, fetchedUsers] = await Promise.all([
-        expenseService.getExpenses().catch((err) => {
-          console.warn('Could not fetch expenses:', err)
-          return []
-        }),
-        expenseService.getGroups().catch((err) => {
-          console.warn('Could not fetch groups:', err)
-          return []
-        }),
-        expenseService.getUsers().catch((err) => {
-          console.warn('Could not fetch users:', err)
-          return []
-        }),
+      const [fetchedExpenses, fetchedGroups, fetchedUsers, fetchedBalances] = await Promise.all([
+        expenseService.getExpenses(), expenseService.getGroups(), expenseService.getUsers(), expenseService.getBalances(),
       ])
       setExpenses(fetchedExpenses || [])
       setGroups(fetchedGroups || [])
       setUsers(fetchedUsers || [])
+      setServerBalances(fetchedBalances || [])
     } catch (err) {
       setError(err.message || 'Failed to load data')
     } finally {
       setLoading(false)
     }
-  }, [user?.id])
+  }, [user])
 
   useEffect(() => {
+    // Loading is an external request initiated by this effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadData()
   }, [loadData])
 
@@ -50,7 +42,7 @@ export function useExpenses(user) {
     } catch (err) {
       const msg = err.response?.data?.detail || 'Failed to create expense'
       console.error('Error adding expense:', msg)
-      throw new Error(msg)
+      throw new Error(msg, { cause: err })
     }
   }
 
@@ -62,12 +54,26 @@ export function useExpenses(user) {
     } catch (err) {
       const msg = err.response?.data?.detail || 'Failed to create group'
       console.error('Error creating group:', msg)
-      throw new Error(msg)
+      throw new Error(msg, { cause: err })
     }
   }
 
-  const balances = useMemo(() => calculateBalances(expenses), [expenses])
-  const transfers = useMemo(() => simplifyDebts(balances), [balances])
+  const settle = async (payload) => {
+    const result = await expenseService.recordManualSettlement(payload)
+    await loadData()
+    return result
+  }
+
+  const balances = useMemo(() => {
+    const totals = {}
+    serverBalances.forEach(({ from_user, to_user, amount }) => {
+      const value = Number(amount)
+      totals[String(from_user)] = (totals[String(from_user)] || 0) - value
+      totals[String(to_user)] = (totals[String(to_user)] || 0) + value
+    })
+    return totals
+  }, [serverBalances])
+  const transfers = useMemo(() => serverBalances.map((b) => ({ from: b.from_user, to: b.to_user, amount: Number(b.amount) })), [serverBalances])
 
   const myId = String(user?.id || 'you')
   const userBalance = balances[myId] !== undefined ? balances[myId] : 0
@@ -82,6 +88,7 @@ export function useExpenses(user) {
     error,
     addExpense,
     addGroup,
+    settle,
     loadData,
     balances,
     transfers,

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, X, Loader2 } from 'lucide-react'
 import { Button } from '../ui/Button'
+import { getGroupMembers } from '../../services/expenseService'
 
 // These are presentation choices for the expense form, not seeded application data.
 const categories = [
@@ -21,6 +22,22 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
   const [selectedUserIds, setSelectedUserIds] = useState([])
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
+  const [groupMembers, setGroupMembers] = useState([])
+
+  useEffect(() => {
+    if (!form.groupId) {
+      // The selection is intentionally reset when switching back to a personal expense.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setGroupMembers([])
+      return
+    }
+    getGroupMembers(Number(form.groupId))
+      .then((members) => {
+        setGroupMembers(members)
+        setSelectedUserIds(members.map((member) => member.user_id))
+      })
+      .catch((requestError) => setError(requestError.response?.data?.detail || 'Could not load group members.'))
+  }, [form.groupId])
 
   const update = (key, value) => {
     setError(null)
@@ -47,10 +64,26 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
       const selectedGroupId = form.groupId ? Number(form.groupId) : null
       let splits = null
 
-      if (!selectedGroupId && selectedUserIds.length > 0) {
-        // Splitting personal expense with specific registered users + self
+      if (selectedUserIds.length > 0) {
         const allParticipants = Array.from(new Set([currentUser?.id, ...selectedUserIds])).filter(Boolean)
-        splits = allParticipants.map((uid) => ({ user_id: uid }))
+        splits = allParticipants.map((uid) => ({ user_id: uid, value: form.split === 'equal' ? undefined : form.splitValues?.[uid] }))
+      }
+
+      if (!splits || splits.length === 0) {
+        setError('Select at least one participant.')
+        setSubmitting(false)
+        return
+      }
+      if (form.split !== 'equal') {
+        const values = splits.map((split) => Number(split.value))
+        if (values.some((value) => !Number.isFinite(value) || value < 0)) {
+          setError('Enter a non-negative value for every participant.')
+          setSubmitting(false)
+          return
+        }
+        splits = splits.map((split, index) => ({ ...split, value: values[index] }))
+      } else {
+        splits = splits.map(({ user_id }) => ({ user_id }))
       }
 
       const payload = {
@@ -59,7 +92,7 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
         description: form.description,
         category: form.category,
         split_type: form.split,
-        splits: splits,
+        splits,
       }
 
       await onSubmit(payload)
@@ -71,7 +104,9 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
     }
   }
 
-  const otherUsers = (users || []).filter((u) => u.id !== currentUser?.id)
+  const availableUsers = form.groupId ? groupMembers : users
+  const otherUsers = (availableUsers || []).filter((u) => u.id !== currentUser?.id && u.user_id !== currentUser?.id)
+  const participantId = (u) => u.user_id ?? u.id
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#173023]/35 p-0 backdrop-blur-sm sm:items-center sm:p-5">
@@ -149,19 +184,20 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
             </label>
           </div>
 
-          {!form.groupId && otherUsers.length > 0 && (
+          {otherUsers.length > 0 && (
             <div>
               <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#718076]">
                 Split with friends
               </span>
               <div className="flex flex-wrap gap-2">
                 {otherUsers.map((u) => {
-                  const isSelected = selectedUserIds.includes(u.id)
+                  const id = participantId(u)
+                  const isSelected = selectedUserIds.includes(id)
                   return (
                     <button
                       type="button"
                       key={u.id}
-                      onClick={() => toggleUserSelection(u.id)}
+                    onClick={() => toggleUserSelection(id)}
                       className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                         isSelected
                           ? 'bg-[#1d5b3a] text-white'
@@ -207,6 +243,34 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
               ))}
             </div>
           </div>
+
+          {form.split !== 'equal' && selectedUserIds.length > 0 && (
+            <div className="space-y-2 rounded-2xl border border-[#e5ebe4] bg-[#fbfcfa] p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#718076]">
+                {form.split === 'exact' ? 'Amount owed by each person' : 'Percentage owed by each person'}
+              </p>
+              {[currentUser?.id, ...selectedUserIds.filter((id) => id !== currentUser?.id)].map((userId) => {
+                const person = [currentUser, ...availableUsers].find((u) => (u?.user_id ?? u?.id) === userId)
+                const currentValue = form.splitValues?.[userId] || ''
+                return (
+                  <label key={userId} className="flex items-center gap-3 text-sm text-[#526359]">
+                    <span className="min-w-0 flex-1">{person?.username || person?.email || 'Participant'}</span>
+                    <input
+                      required
+                      type="number"
+                      min="0"
+                      max={form.split === 'percentage' ? '100' : undefined}
+                      step="0.01"
+                      value={currentValue}
+                      onChange={(event) => setForm((old) => ({ ...old, splitValues: { ...old.splitValues, [userId]: event.target.value } }))}
+                      className="w-28 rounded-lg border border-[#dfe8df] bg-white px-2 py-2 text-right text-sm outline-none focus:border-[#5a9a6b]"
+                    />
+                    <span>{form.split === 'percentage' ? '%' : '$'}</span>
+                  </label>
+                )
+              })}
+            </div>
+          )}
 
           <div>
             <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#718076]">

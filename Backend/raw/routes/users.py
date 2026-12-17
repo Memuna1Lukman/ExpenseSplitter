@@ -40,5 +40,13 @@ def get_all_users(
     db: Session = Depends(get_db),
     current_user: models.Users = Depends(oauth.get_current_user)
 ):
-    users = db.query(models.Users).all()
-    return users
+    group_ids = [row[0] for row in db.query(models.GroupMembers.group_id).filter(
+        models.GroupMembers.user_id == current_user.id
+    ).all()]
+    if not group_ids:
+        return []
+    user_ids = {row[0] for row in db.query(models.GroupMembers.user_id).filter(
+        models.GroupMembers.group_id.in_(group_ids)
+    ).all()}
+    user_ids.discard(current_user.id)
+    return db.query(models.Users).filter(models.Users.id.in_(user_ids)).order_by(models.Users.username).all()

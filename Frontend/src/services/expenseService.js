@@ -47,3 +47,7 @@ export const getUsers = async () => {
   const response = await api.get("/users/");
   return response.data;
 };
+
+export const getBalances = async () => (await api.get('/groups/balances/all')).data;
+export const recordManualSettlement = async (payload) => (await api.post('/payments/manual', payload)).data;
+export const getGroupBalances = async (groupId) => (await api.get(`/groups/${groupId}/balances`)).data;

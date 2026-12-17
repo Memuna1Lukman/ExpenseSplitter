@@ -43,7 +43,6 @@ def verify_token(token: str, credential_exception):
         token_data = schemas.TokenData(id=id)
 
     except JWTError as e:
-        print(e)
         raise credential_exception
 
     return token_data
@@ -76,13 +75,17 @@ def get_current_user(
 
 # this is my first time of learning how to reset a password
 def create_password_rest_token(email:str):
-    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.reset_token_expire_token)
+    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.reset_token_expire_minutes)
     to_encode = {
         "sub":email,
         "scope": "password_reset",
         "exp": expire
     }
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+
+
+def create_password_reset_token(email: str):
+    return create_password_rest_token(email)
 
 
 def verify_reset_password(token:str,credential_exception):
@@ -97,3 +100,7 @@ def verify_reset_password(token:str,credential_exception):
         return email
     except JWTError:
         raise credential_exception
+
+
+def verify_password_reset_token(token: str, credential_exception):
+    return verify_reset_password(token, credential_exception)

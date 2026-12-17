@@ -8,7 +8,7 @@ async def get_access_token() -> str:
     url = f"{settings.momo_base_url}/collection/token"
 
 
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=20.0) as client:
         response = await client.post(
             url,
             auth = (settings.momo_api_user,settings.momo_api_key),
@@ -20,11 +20,11 @@ async def get_access_token() -> str:
 
 
 async def request_to_pay(amount: str, phone_number: str, payer_message: str, payee_note: str) -> str:
-    token = await get_access_token
+    token = await get_access_token()
     reference_id = str(uuid.uuid4())
 
     url = f"{settings.momo_base_url}/collection/v1_0/requesttopay"
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=20.0) as client:
         response = await client.post(
             url,
             headers={
@@ -55,7 +55,7 @@ async def check_payment_status(reference_id: str) -> dict:
     token = await get_access_token()
     url = f"{settings.momo_base_url}/collection/v1_0/requesttopay/{reference_id}"
 
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=20.0) as client:
         response = await client.get(
             url,
             headers={

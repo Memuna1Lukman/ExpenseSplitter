@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, DateTime, DECIMAL, Boolean, ForeignKey
+from sqlalchemy import Column, String, Integer, DateTime, DECIMAL, Boolean, ForeignKey, CheckConstraint, UniqueConstraint, Index
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from .database import Base
@@ -36,6 +36,8 @@ class GroupMembers(Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     joined_at = Column(DateTime(timezone=True), server_default=func.now())
 
+    __table_args__ = (UniqueConstraint("group_id", "user_id", name="uq_group_member"),)
+
     group = relationship("Groups")
     user = relationship("Users")
 
@@ -51,6 +53,8 @@ class Expenses(Base):
     category = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
+    __table_args__ = (CheckConstraint("amount > 0", name="ck_expense_amount_positive"),)
+
     group = relationship("Groups")
     payer = relationship("Users")
 
@@ -63,6 +67,11 @@ class ExpenseSplit(Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     amount_owed = Column(DECIMAL(10, 2), nullable=False)
     is_settled = Column(Boolean, nullable=False, server_default="false")
+
+    __table_args__ = (
+        UniqueConstraint("expense_id", "user_id", name="uq_expense_split_user"),
+        CheckConstraint("amount_owed >= 0", name="ck_split_amount_nonnegative"),
+    )
 
     expense = relationship("Expenses")
     user = relationship("Users")
@@ -79,7 +88,15 @@ class Payments(Base):
     provider = Column(String, nullable=True)              # "momo" or "stripe"
     provider_reference_id = Column(String, nullable=True) # the UUID from request_to_pay
     status = Column(String, nullable=False, server_default="pending")
+    idempotency_key = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="ck_payment_amount_positive"),
+        UniqueConstraint("provider", "provider_reference_id", name="uq_payment_provider_reference"),
+        UniqueConstraint("idempotency_key", name="uq_payment_idempotency_key"),
+        Index("ix_payments_status", "status"),
+    )
 
 
 class Balances(Base):

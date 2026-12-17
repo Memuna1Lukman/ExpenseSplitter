@@ -1,7 +1,7 @@
 import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react'
 import { Avatar } from '../ui/Avatar'
 
-export function DebtSimplificationCard({ transfers = [], users = [], currentUser }) {
+export function DebtSimplificationCard({ transfers = [], users = [], currentUser, onSettle }) {
   const getUserInfo = (id) => {
     const sId = String(id)
     if (sId === 'you' || sId === String(currentUser?.id)) {
@@ -57,6 +57,9 @@ export function DebtSimplificationCard({ transfers = [], users = [], currentUser
                 <strong className="ml-auto text-sm text-[#28663c]">
                   ${Number(transfer.amount).toFixed(2)}
                 </strong>
+                {String(transfer.from) === String(currentUser?.id) && onSettle && (
+                  <button type="button" onClick={() => onSettle(transfer)} className="rounded-lg bg-[#1d5b3a] px-2 py-1 text-[11px] font-bold text-white hover:bg-[#17482d]">Settle</button>
+                )}
               </div>
             )
           })}

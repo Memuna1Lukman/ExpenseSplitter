@@ -144,6 +144,8 @@ def create_members(id:int,member:schemas.AddMembers,db:Session = Depends(get_db)
 
 @router.get("/{id}/members", response_model=List[schemas.PostMembers]) # list all members in a group
 def get_all_memebers(id:int,db:Session = Depends(get_db),current_user:models.Users = Depends(oauth.get_current_user)):
+    if not _is_member(id, current_user.id, db):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a member of this group")
     query_group = db.query(models.GroupMembers).filter(models.GroupMembers.group_id == id).all()
     results = []
     for m in query_group:
@@ -157,6 +159,26 @@ def get_all_memebers(id:int,db:Session = Depends(get_db),current_user:models.Use
             joined_at=m.joined_at
         ))
     return results
+
+
+def _is_member(group_id: int, user_id: int, db: Session) -> bool:
+    return db.query(models.GroupMembers.id).filter(
+        models.GroupMembers.group_id == group_id,
+        models.GroupMembers.user_id == user_id,
+    ).first() is not None
+
+
+@router.get("/balances/all", response_model=List[schemas.BalanceOut])
+def get_all_balances(db: Session = Depends(get_db), current_user: models.Users = Depends(oauth.get_current_user)):
+    group_ids = [row[0] for row in db.query(models.GroupMembers.group_id).filter(
+        models.GroupMembers.user_id == current_user.id
+    ).all()]
+    net = {}
+    for group_id in group_ids:
+        group_net = get_group_balances(group_id, db)
+        for balance, amount in group_net.items():
+            net[balance] = net.get(balance, 0) + amount
+    return simplify_balances(net)
 
 # delete or remove a member
 

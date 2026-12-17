@@ -38,6 +38,7 @@ export function useExpenses(user) {
     try {
       const created = await expenseService.createExpense(expensePayload)
       setExpenses((prev) => [created, ...prev])
+      await loadData()
       return { success: true, expense: created }
     } catch (err) {
       const msg = err.response?.data?.detail || 'Failed to create expense'

@@ -1,14 +1,6 @@
 import { useState, useEffect } from 'react'
 import * as authService from '../services/authService'
-
-function getInitials(name) {
-  if (!name) return '??'
-  const parts = name.trim().split(/\s+/)
-  if (parts.length >= 2) {
-    return (parts[0][0] + parts[1][0]).toUpperCase()
-  }
-  return name.slice(0, 2).toUpperCase()
-}
+import { normalizeUser } from '../services/session'
 
 export function useAuth() {
   const [user, setUser] = useState(() => {
@@ -26,13 +18,7 @@ export function useAuth() {
       authService.getCsrf()
         .then(() => authService.getMe())
         .then((userData) => {
-          const formatted = {
-            id: userData.id,
-            name: userData.username,
-            username: userData.username,
-            email: userData.email,
-            initials: getInitials(userData.username),
-          }
+          const formatted = normalizeUser(userData)
           localStorage.setItem('splitwise_user', JSON.stringify(formatted))
           setUser((current) => current?.id === formatted.id && current?.email === formatted.email && current?.username === formatted.username ? current : formatted)
         })
@@ -59,13 +45,7 @@ export function useAuth() {
     try {
       const data = await authService.login(email, password)
       const userData = data.user || { email, username: email.split('@')[0] }
-      const formatted = {
-        id: userData.id,
-        name: userData.username,
-        username: userData.username,
-        email: userData.email,
-        initials: getInitials(userData.username),
-      }
+      const formatted = normalizeUser(userData)
       localStorage.setItem('splitwise_user', JSON.stringify(formatted))
       setUser(formatted)
       return { success: true }
@@ -86,13 +66,7 @@ export function useAuth() {
       // Auto login after sign up
       const data = await authService.login(email, password)
       const userData = data.user || { email, username: name }
-      const formatted = {
-        id: userData.id,
-        name: userData.username,
-        username: userData.username,
-        email: userData.email,
-        initials: getInitials(userData.username),
-      }
+      const formatted = normalizeUser(userData)
       localStorage.setItem('splitwise_user', JSON.stringify(formatted))
       setUser(formatted)
       return { success: true }

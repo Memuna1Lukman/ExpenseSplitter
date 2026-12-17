@@ -58,7 +58,10 @@ export const getUsers = async () => {
 };
 
 export const getBalances = async () => (await api.get('/groups/balances/all')).data;
-export const recordManualSettlement = async (payload) => (await api.post('/payments/manual', payload)).data;
+export const recordManualSettlement = async (payload) => (await api.post('/payments/manual', {
+  ...payload,
+  idempotency_key: payload.idempotency_key || crypto.randomUUID(),
+})).data;
 export const getGroupBalances = async (groupId) => (await api.get(`/groups/${groupId}/balances`)).data;
 export const getSettlements = async (params = {}) => (await api.get('/payments/', { params })).data;
 export const cancelSettlement = async (id) => api.delete(`/payments/${id}`);

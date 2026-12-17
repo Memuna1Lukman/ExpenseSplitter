@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, X, Loader2 } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { getGroupMembers } from '../../services/expenseService'
+import { initialSplitValues } from '../../services/expenseEditing'
 
 // These are presentation choices for the expense form, not seeded application data.
 const categories = [
@@ -16,8 +17,9 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
     description: initialExpense?.description || '', amount: initialExpense?.amount || '',
     category: initialExpense?.category || 'food', notes: initialExpense?.notes || '',
     currency: initialExpense?.currency || 'USD', groupId: initialExpense?.group_id ? String(initialExpense.group_id) : '',
+    payerId: initialExpense?.paid_by || currentUser?.id,
     split: initialExpense?.split_type || 'equal',
-    splitValues: Object.fromEntries((initialExpense?.splits || []).map((split) => [split.user_id, split.amount_owed])),
+    splitValues: initialSplitValues(initialExpense),
   }))
   const [selectedUserIds, setSelectedUserIds] = useState(() => (initialExpense?.splits || []).map((split) => split.user_id))
   const [submitting, setSubmitting] = useState(false)
@@ -37,13 +39,14 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
       setGroupMembers([])
       return
     }
-    getGroupMembers(Number(form.groupId))
+      getGroupMembers(Number(form.groupId))
       .then((members) => {
         setGroupMembers(members)
-        setSelectedUserIds(members.map((member) => member.user_id))
+        const editingExistingGroup = initialExpense?.group_id === Number(form.groupId)
+        if (!editingExistingGroup) setSelectedUserIds(members.map((member) => member.user_id))
       })
       .catch((requestError) => setError(requestError.response?.data?.detail || 'Could not load group members.'))
-  }, [form.groupId])
+  }, [form.groupId, initialExpense?.group_id])
 
   const update = (key, value) => {
     setError(null)
@@ -71,7 +74,7 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
       let splits = null
 
       if (selectedUserIds.length > 0) {
-        const allParticipants = Array.from(new Set([currentUser?.id, ...selectedUserIds])).filter(Boolean)
+        const allParticipants = Array.from(new Set([Number(form.payerId), ...selectedUserIds])).filter(Boolean)
         splits = allParticipants.map((uid) => ({ user_id: uid, value: form.split === 'equal' ? undefined : form.splitValues?.[uid] }))
       }
 
@@ -113,22 +116,33 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
   }
 
   const availableUsers = form.groupId ? groupMembers : users
-  const otherUsers = (availableUsers || []).filter((u) => u.id !== currentUser?.id && u.user_id !== currentUser?.id)
+  const allAvailableUsers = [currentUser, ...(availableUsers || [])].filter(Boolean).filter((user, index, list) => list.findIndex((item) => (item.user_id ?? item.id) === (user.user_id ?? user.id)) === index)
+  const otherUsers = allAvailableUsers.filter((u) => (u.user_id ?? u.id) !== currentUser?.id)
   const participantId = (u) => u.user_id ?? u.id
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#173023]/35 p-0 backdrop-blur-sm sm:items-center sm:p-5">
-      <div className="modal-in max-h-[94vh] w-full overflow-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:max-w-[560px] sm:rounded-3xl sm:p-7">
+    <div className="backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#14231a]/40 p-0 backdrop-blur-sm sm:items-center sm:p-5">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="expense-modal-title"
+        className="modal-in max-h-[94vh] w-full overflow-auto rounded-t-3xl border border-[#e2e4dc] bg-white p-5 shadow-2xl sm:max-w-[560px] sm:rounded-3xl sm:p-7"
+      >
         <div className="mb-6 flex items-start justify-between">
           <div>
-            <p className="mb-1 text-xs font-bold uppercase tracking-[.16em] text-[#59916b]">
+            <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#1d5b3a]">
               {initialExpense ? 'Edit transaction' : 'New transaction'}
             </p>
-            <h2 className="text-2xl font-bold tracking-tight text-[#21372a]">{initialExpense ? 'Edit expense' : 'Add an expense'}</h2>
-            <p className="mt-1 text-sm text-[#89968d]">Written directly to your backend database.</p>
+            <h2 id="expense-modal-title" className="font-['Space_Grotesk'] text-2xl font-bold tracking-tight text-[#18231c]">{initialExpense ? 'Edit expense' : 'Add an expense'}</h2>
+            <p className="mt-1 text-sm text-[#6d7b72]">Saved directly to your shared ledger.</p>
           </div>
-          <button onClick={onClose} className="rounded-xl p-2 text-[#849188] hover:bg-[#f2f5f1]">
-            <X size={20} />
+          <button
+            type="button"
+            aria-label="Close expense dialog"
+            onClick={onClose}
+            className="rounded-xl p-2 text-[#6d7b72] transition hover:bg-[#eff1ec] hover:text-[#18231c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5b3a]"
+          >
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
@@ -172,6 +186,12 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
                 />
               </div>
             </label>
+            <label className="block">
+              <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#718076]">Paid by</span>
+              <select value={form.payerId} onChange={(e) => update('payerId', Number(e.target.value))} className="w-full rounded-xl border border-[#dfe8df] bg-[#fbfcfa] px-3.5 py-3 text-sm outline-none focus:border-[#5a9a6b]">
+                {allAvailableUsers.map((user) => <option key={participantId(user)} value={participantId(user)}>{user.username || user.email}</option>)}
+              </select>
+            </label>
 
             <label className="block">
               <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#718076]">
@@ -209,8 +229,8 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
                   return (
                     <button
                       type="button"
-                      key={u.id}
-                    onClick={() => toggleUserSelection(id)}
+                      key={id}
+                      onClick={() => toggleUserSelection(id)}
                       className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                         isSelected
                           ? 'bg-[#1d5b3a] text-white'
@@ -262,8 +282,8 @@ export function AddExpenseModal({ onClose, onSubmit, groups = [], users = [], cu
               <p className="text-xs font-bold uppercase tracking-wider text-[#718076]">
                 {form.split === 'exact' ? 'Amount owed by each person' : 'Percentage owed by each person'}
               </p>
-              {[currentUser?.id, ...selectedUserIds.filter((id) => id !== currentUser?.id)].map((userId) => {
-                const person = [currentUser, ...availableUsers].find((u) => (u?.user_id ?? u?.id) === userId)
+              {[...new Set([Number(form.payerId), ...selectedUserIds])].map((userId) => {
+                const person = allAvailableUsers.find((u) => (u?.user_id ?? u?.id) === userId)
                 const currentValue = form.splitValues?.[userId] || ''
                 return (
                   <label key={userId} className="flex items-center gap-3 text-sm text-[#526359]">

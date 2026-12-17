@@ -15,6 +15,14 @@ export function InviteMemberModal({ group, onClose }) {
     getGroupInvites(group.id).then(setInvites).catch(() => setError('Could not load invite history.'))
   }, [group.id])
 
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape' && !submitting) onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [onClose, submitting])
+
   const handleSubmit = async (event) => {
     event.preventDefault()
     if (!email.trim() || submitting) return
@@ -42,12 +50,12 @@ export function InviteMemberModal({ group, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#173023]/35 p-4 backdrop-blur-sm">
+    <div className="backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-[#14231a]/40 p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="invite-member-title"
-        className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl"
+        className="modal-in w-full max-w-md rounded-3xl border border-[#e2e4dc] bg-white p-6 shadow-2xl"
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>

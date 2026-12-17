@@ -1,4 +1,6 @@
 from pathlib import Path
+from decimal import Decimal
+import re
 from typing import List
 from uuid import uuid4
 
@@ -71,19 +73,22 @@ def _validate_participants(group_id: int | None, payer_id: int, splits: list[sch
             raise HTTPException(status_code=400, detail="Direct expenses may only include accepted friends")
 
 
-def _get_splits(payload: schemas.CreateExpense | schemas.UpdateExpense, payer_id: int, group_id: int | None, db: Session):
-    splits = payload.splits
+def _calculate_expense_splits(amount, split_type, splits, payer_id: int, group_id: int | None, db: Session):
     if not splits:
         query = db.query(models.GroupMembers.user_id).filter(models.GroupMembers.group_id == group_id)
         splits = [schemas.SplitInput(user_id=row[0]) for row in query.all()] if group_id else [schemas.SplitInput(user_id=payer_id)]
     _validate_participants(group_id, payer_id, splits, db)
     try:
-        calculated = calculate_splits(payload.amount, payload.split_type or schemas.SplitType.equal, splits)
+        calculated = calculate_splits(amount, split_type or schemas.SplitType.equal, splits)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    if sum(item["amount_owed"] for item in calculated) != payload.amount:
+    if sum(item["amount_owed"] for item in calculated) != amount:
         raise HTTPException(status_code=400, detail="Split amounts must equal the expense total")
     return calculated
+
+
+def _get_splits(payload: schemas.CreateExpense, payer_id: int, group_id: int | None, db: Session):
+    return _calculate_expense_splits(payload.amount, payload.split_type, payload.splits, payer_id, group_id, db)
 
 
 def _build_expense_detail(expense: models.Expenses, db: Session) -> schemas.GetExpenseDetail:
@@ -169,14 +174,37 @@ def update_expense(id: int, payload: schemas.UpdateExpense, db: Session = Depend
         raise HTTPException(status_code=404, detail="Expense not found")
     if not _can_edit(record, current_user.id, db):
         raise HTTPException(status_code=403, detail="Only the payer or group owner can edit this expense")
-    payer_id = payload.paid_by or record.paid_by
-    if payload.group_id is not None and not db.query(models.GroupMembers.id).filter(models.GroupMembers.group_id == payload.group_id, models.GroupMembers.user_id == current_user.id).first():
+    fields = payload.model_fields_set
+    payer_id = payload.paid_by if "paid_by" in fields else record.paid_by
+    group_id = payload.group_id if "group_id" in fields else record.group_id
+    amount = payload.amount if "amount" in fields else record.amount
+    split_type = payload.split_type if "split_type" in fields else schemas.SplitType(record.split_type)
+    if group_id is not None and not db.query(models.GroupMembers.id).filter(models.GroupMembers.group_id == group_id, models.GroupMembers.user_id == current_user.id).first():
         raise HTTPException(status_code=403, detail="Not a member of this group")
-    calculated = _get_splits(payload, payer_id, payload.group_id, db)
-    record.group_id, record.paid_by, record.amount = payload.group_id, payer_id, payload.amount
-    record.description, record.category = payload.description or "Expense", payload.category or "other"
-    record.split_type = (payload.split_type or schemas.SplitType.equal).value
-    record.notes, record.currency = payload.notes, payload.currency.upper()
+    if "splits" in fields:
+        split_inputs = payload.splits
+    else:
+        existing = db.query(models.ExpenseSplit).filter(models.ExpenseSplit.expense_id == id).order_by(models.ExpenseSplit.id).all()
+        if split_type == schemas.SplitType.exact:
+            split_inputs = [schemas.SplitInput(user_id=row.user_id, value=row.amount_owed) for row in existing]
+        elif split_type == schemas.SplitType.percentage:
+            values = [(row.amount_owed / record.amount * Decimal("100")) for row in existing]
+            if values:
+                values[-1] = Decimal("100") - sum(values[:-1])
+            split_inputs = [schemas.SplitInput(user_id=row.user_id, value=value) for row, value in zip(existing, values)]
+        else:
+            split_inputs = [schemas.SplitInput(user_id=row.user_id) for row in existing]
+    calculated = _calculate_expense_splits(amount, split_type, split_inputs, payer_id, group_id, db)
+    record.group_id, record.paid_by, record.amount = group_id, payer_id, amount
+    if "description" in fields:
+        record.description = payload.description or "Expense"
+    if "category" in fields:
+        record.category = payload.category or "other"
+    record.split_type = split_type.value
+    if "notes" in fields:
+        record.notes = payload.notes
+    if "currency" in fields:
+        record.currency = (payload.currency or record.currency).upper()
     db.query(models.ExpenseSplit).filter(models.ExpenseSplit.expense_id == id).delete(synchronize_session=False)
     for item in calculated:
         db.add(models.ExpenseSplit(expense_id=id, user_id=item["user_id"], amount_owed=item["amount_owed"], is_settled=False))
@@ -208,7 +236,15 @@ async def upload_receipt(id: int, file: UploadFile = File(...), db: Session = De
     data = await file.read(MAX_RECEIPT_BYTES + 1)
     if len(data) > MAX_RECEIPT_BYTES:
         raise HTTPException(status_code=413, detail="Receipt must be 5 MB or smaller")
-    directory = Path(settings.upload_dir) / "receipts"
+    signatures = {
+        "image/jpeg": data.startswith(b"\xff\xd8\xff"),
+        "image/png": data.startswith(b"\x89PNG\r\n\x1a\n"),
+        "image/webp": len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP",
+        "application/pdf": data.startswith(b"%PDF-")
+    }
+    if not signatures.get(file.content_type, False):
+        raise HTTPException(status_code=400, detail="Receipt content does not match its declared file type")
+    directory = Path(settings.upload_dir).resolve() / "receipts"
     directory.mkdir(parents=True, exist_ok=True)
     key = f"{uuid4().hex}"
     (directory / key).write_bytes(data)
@@ -223,7 +259,9 @@ def get_receipt(id: int, db: Session = Depends(get_db), current_user: models.Use
     record = db.query(models.Expenses).filter(models.Expenses.id == id).first()
     if not record or not record.receipt_key or not _can_view(record, current_user.id, db):
         raise HTTPException(status_code=404, detail="Receipt not found")
-    path = Path(settings.upload_dir) / "receipts" / record.receipt_key
+    if not re.fullmatch(r"[a-f0-9]{32}", record.receipt_key):
+        raise HTTPException(status_code=404, detail="Receipt not found")
+    path = Path(settings.upload_dir).resolve() / "receipts" / record.receipt_key
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Receipt not found")
     return FileResponse(path)

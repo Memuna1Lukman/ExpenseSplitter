@@ -134,6 +134,10 @@ class Invitation(Base):
     group = relationship("Groups")
     inviter = relationship("Users")
 
+    __table_args__ = (
+        Index("uq_pending_invite_recipient", "group_id", "invited_email", unique=True, postgresql_where=(status == "pending")),
+    )
+
 
 class Friendships(Base):
     __tablename__ = "friendships"

@@ -43,6 +43,21 @@ def get_all_groups(db:Session = Depends(get_db),current_user:models.Users = Depe
     return check_group
 
 
+@router.get("/balances/all", response_model=List[schemas.BalanceOut])
+def get_all_balances(db: Session = Depends(get_db), current_user: models.Users = Depends(oauth.get_current_user)):
+    group_ids = [row[0] for row in db.query(models.GroupMembers.group_id).filter(
+        models.GroupMembers.user_id == current_user.id
+    ).all()]
+    net = {}
+    for balance, amount in get_personal_balances(current_user.id, db).items():
+        net[balance] = net.get(balance, 0) + amount
+    for group_id in group_ids:
+        group_net = get_group_balances(group_id, db)
+        for balance, amount in group_net.items():
+            net[balance] = net.get(balance, 0) + amount
+    return simplify_balances(net)
+
+
 # get group by id
 @router.get("/{id}",response_model = schemas.GetOneGroup)
 def get_group_id(id:int,db:Session = Depends(get_db),current_user:models.Users = Depends(oauth.get_current_user)):
@@ -167,20 +182,6 @@ def _is_member(group_id: int, user_id: int, db: Session) -> bool:
         models.GroupMembers.user_id == user_id,
     ).first() is not None
 
-
-@router.get("/balances/all", response_model=List[schemas.BalanceOut])
-def get_all_balances(db: Session = Depends(get_db), current_user: models.Users = Depends(oauth.get_current_user)):
-    group_ids = [row[0] for row in db.query(models.GroupMembers.group_id).filter(
-        models.GroupMembers.user_id == current_user.id
-    ).all()]
-    net = {}
-    for balance, amount in get_personal_balances(current_user.id, db).items():
-        net[balance] = net.get(balance, 0) + amount
-    for group_id in group_ids:
-        group_net = get_group_balances(group_id, db)
-        for balance, amount in group_net.items():
-            net[balance] = net.get(balance, 0) + amount
-    return simplify_balances(net)
 
 # delete or remove a member
 

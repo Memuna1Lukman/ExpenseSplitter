@@ -11,11 +11,15 @@ from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
 logger = logging.getLogger("expensesplitter")
-settings_origins = [item.strip() for item in settings.allowed_origins.split(",") if item.strip()]
+
+origins= [
+    "https://expense-splitter-dusky-phi.vercel.app",
+    "http://localhost:5173"
+]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings_origins,
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -47,7 +51,7 @@ async def csrf_protection(request: Request, call_next):
     if request.method in {"POST", "PUT", "PATCH", "DELETE"} and request.cookies.get("access_token"):
         exempt = {"/auth/login", "/auth/logout", "/users/", "/auth/forgot-password", "/auth/reset-password", "/auth/send-otp", "/auth/verify-otp"}
         if request.url.path not in exempt:
-            cookie_token = request.cookies.get("csrf_token")
+            cookie_token = request.cookies.get(settings.csrf_cookie_name)
             header_token = request.headers.get("X-CSRF-Token")
             if not cookie_token or not header_token or not secrets.compare_digest(cookie_token, header_token):
                 return JSONResponse(status_code=403, content={"detail": "CSRF validation failed"})

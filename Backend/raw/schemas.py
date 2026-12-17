@@ -1,6 +1,6 @@
 from decimal import Decimal
 from enum import Enum
-from pydantic import BaseModel,EmailStr, Field, model_validator
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, model_validator
 from typing import List, Optional
 from datetime import datetime
 from uuid import uuid4
@@ -28,8 +28,7 @@ class UserOut(BaseModel):
     username: str
     email: EmailStr
 
-    class Config:
-        from_attributes = True  # lets Pydantic read from the ORM object    
+    model_config = ConfigDict(from_attributes=True)
 
 class CreateGroup(BaseModel):
     name: str = Field(min_length=1, max_length=120)
@@ -42,8 +41,7 @@ class PostGroup(BaseModel):
     description: Optional[str] = None
     created_by: int
     created_at: Optional[datetime] = None
-    class Config:
-        from_attributes = True  # lets Pydantic read from the ORM object 
+    model_config = ConfigDict(from_attributes=True)
 
 class GetAllGroups(BaseModel):
     id: int
@@ -51,8 +49,7 @@ class GetAllGroups(BaseModel):
     description: Optional[str] = None
     created_by: int
     created_at: Optional[datetime] = None
-    class Config:
-        from_attributes = True  # lets Pydantic read from the ORM object          
+    model_config = ConfigDict(from_attributes=True)
 
 class GetOneGroup(GetAllGroups):
     pass
@@ -80,8 +77,7 @@ class InviteOut(BaseModel):
     expires_at: datetime
     accepted_at: datetime | None = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class CreateInviteOut(InviteOut):
@@ -95,8 +91,7 @@ class PostMembers(BaseModel):
     username: Optional[str] = None
     email: Optional[str] = None
     joined_at: Optional[datetime] = None
-    class Config:
-        from_attributes = True  # lets Pydantic read from the ORM object
+    model_config = ConfigDict(from_attributes=True)
 
 
 class FriendshipCreate(BaseModel):
@@ -112,8 +107,7 @@ class FriendshipOut(BaseModel):
     responded_at: datetime | None = None
     other_user: UserOut | None = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
         
 
 # class CreateExpense(BaseModel):
@@ -137,8 +131,7 @@ class PostExpense(BaseModel):
     description: str
     category:str   
     created_at: Optional[datetime] = None
-    class Config:
-        from_attributes = True  # lets Pydantic read from the ORM object
+    model_config = ConfigDict(from_attributes=True)
 
 class PostExpenseOne(BaseModel):
     id:int
@@ -147,8 +140,7 @@ class PostExpenseOne(BaseModel):
     description: str
     category:str   
     created_at: Optional[datetime] = None
-    class Config:
-        from_attributes = True  # lets Pydantic read from the ORM object
+    model_config = ConfigDict(from_attributes=True)
 
 class SplitType(str, Enum):
     equal = "equal"
@@ -188,8 +180,30 @@ class CreateExpense(BaseModel):
         return self
 
 
-class UpdateExpense(CreateExpense):
+class UpdateExpense(BaseModel):
+    group_id: Optional[int] = None
     paid_by: Optional[int] = None
+    amount: Optional[Decimal] = Field(default=None, gt=0, decimal_places=2)
+    description: Optional[str] = None
+    category: Optional[str] = None
+    notes: Optional[str] = Field(default=None, max_length=2000)
+    currency: Optional[str] = Field(default=None, min_length=3, max_length=3)
+    split_type: Optional[SplitType] = None
+    splits: Optional[List[SplitInput]] = None
+
+    @model_validator(mode="after")
+    def validate_split_values(self):
+        if self.splits is not None and not self.splits:
+            raise ValueError("At least one split participant is required")
+        if self.splits:
+            for split in self.splits:
+                if self.split_type in (SplitType.exact, SplitType.percentage) and split.value is None:
+                    raise ValueError(f"A value is required for {self.split_type.value} splits")
+                if split.value is not None and split.value < 0:
+                    raise ValueError("Split values cannot be negative")
+                if self.split_type == SplitType.percentage and split.value is not None and split.value > 100:
+                    raise ValueError("Percentages cannot exceed 100")
+        return self
 
 
 class SplitOut(BaseModel):
@@ -199,8 +213,7 @@ class SplitOut(BaseModel):
     username: Optional[str] = None
     email: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class GetExpenseDetail(BaseModel):
     id: int
@@ -218,8 +231,7 @@ class GetExpenseDetail(BaseModel):
     group_name: Optional[str] = None
     splits: List[SplitOut]
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ExpensePage(BaseModel):
@@ -276,8 +288,7 @@ class PaymentOut(BaseModel):
     idempotency_key: Optional[str] = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class SettlementPage(BaseModel):

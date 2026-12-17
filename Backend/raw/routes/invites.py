@@ -3,6 +3,7 @@ import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from .. import models, oauth, schemas
 from ..config import settings
@@ -60,7 +61,11 @@ def create_invite(
         status="pending",
     )
     db.add(invite)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A pending invite already exists for this email") from exc
     db.refresh(invite)
 
     # Send this URL from your email-provider integration. It is deliberately

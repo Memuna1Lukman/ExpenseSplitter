@@ -40,7 +40,10 @@ def verify_token(token: str, credential_exception):
         id: str = payload.get("owner_id")
         if id is None:
             raise credential_exception
-        token_data = schemas.TokenData(id=id, auth_version=payload.get("auth_version"))
+        token_version = payload.get("auth_version")
+        if not isinstance(token_version, int):
+            raise credential_exception
+        token_data = schemas.TokenData(id=id, auth_version=token_version)
 
     except JWTError as e:
         raise credential_exception
@@ -70,9 +73,8 @@ def get_current_user(
     user = db.query(models.Users).filter(models.Users.id == token.id).first()
     if user is None:
         raise credential_exception
-    if payload_version := getattr(token, "auth_version", None):
-        if user.auth_version != payload_version:
-            raise credential_exception
+    if user.auth_version != token.auth_version:
+        raise credential_exception
     return user
 
 

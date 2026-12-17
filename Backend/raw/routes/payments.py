@@ -13,7 +13,7 @@ router = APIRouter(prefix="/payments", tags=["Payments"])
 def _outstanding(db: Session, payer_id: int, payee_id: int, group_id: int | None) -> Decimal:
     if group_id is not None:
         net = get_group_balances(group_id, db)
-        return max(Decimal("0"), net.get((payer_id, payee_id), Decimal("0")) - net.get((payee_id, payer_id), Decimal("0")))
+        return max(Decimal("0"), net.get((payer_id, payee_id), Decimal("0")))
     owed = db.query(models.ExpenseSplit, models.Expenses).join(
         models.Expenses, models.ExpenseSplit.expense_id == models.Expenses.id
     ).filter(
@@ -43,6 +43,12 @@ def _validate_payment_target(payment, db, current_user):
         outstanding = _outstanding(db, current_user.id, payment.paid_to, payment.group_id)
         if payment.amount > outstanding:
             raise HTTPException(status_code=400, detail="Settlement exceeds the outstanding balance")
+    else:
+        outstanding = _outstanding(db, current_user.id, payment.paid_to, None)
+        if payment.amount > outstanding:
+            raise HTTPException(status_code=400, detail="Settlement exceeds the outstanding direct balance")
+    if payment.amount <= 0:
+        raise HTTPException(status_code=400, detail="Settlement amount must be positive")
 
 
 
@@ -55,7 +61,15 @@ def record_manual_settlement(
     if payment.idempotency_key:
         existing = db.query(models.Payments).filter(models.Payments.idempotency_key == payment.idempotency_key).first()
         if existing:
-            return existing
+            same_request = (
+                existing.paid_by == current_user.id
+                and existing.paid_to == payment.paid_to
+                and existing.group_id == payment.group_id
+                and existing.amount == payment.amount
+            )
+            if same_request:
+                return existing
+            raise HTTPException(status_code=409, detail="Idempotency key was already used for another settlement request")
     _validate_payment_target(payment, db, current_user)
     record = models.Payments(
         group_id=payment.group_id,
@@ -74,7 +88,7 @@ def record_manual_settlement(
         db.rollback()
         if payment.idempotency_key:
             existing = db.query(models.Payments).filter(models.Payments.idempotency_key == payment.idempotency_key).first()
-            if existing:
+            if existing and existing.paid_by == current_user.id and existing.paid_to == payment.paid_to and existing.group_id == payment.group_id and existing.amount == payment.amount:
                 return existing
         raise HTTPException(status_code=409, detail="This settlement request was already processed")
     db.refresh(record)

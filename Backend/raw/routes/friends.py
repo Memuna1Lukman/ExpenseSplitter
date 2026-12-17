@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from .. import models, oauth, schemas
 from ..database import get_db
@@ -35,7 +36,11 @@ def request_friend(payload: schemas.FriendshipCreate, db: Session = Depends(get_
         raise HTTPException(status_code=409, detail=f"Friend request already exists with status {existing.status}")
     row = models.Friendships(requester_id=current_user.id, addressee_id=target.id, status="pending")
     db.add(row)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="A friendship request already exists") from exc
     db.refresh(row)
     return _out(row, current_user.id)
 

@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 from fastapi import HTTPException, Depends, status, APIRouter, Response, BackgroundTasks, Request, Cookie
 from fastapi.responses import RedirectResponse
+from pydantic import EmailStr, TypeAdapter, ValidationError
 from fastapi.security.oauth2 import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
@@ -17,10 +18,23 @@ router = APIRouter(
 )
 
 
+def _set_session_cookies(response: Response, user: models.Users) -> tuple[str, str]:
+    access_token = oauth.create_token(data={"owner_id": user.id, "auth_version": user.auth_version})
+    csrf_token = secrets.token_urlsafe(32)
+    cookie_kwargs = {
+        "secure": settings.secure_cookies,
+        "samesite": settings.cookie_samesite,
+        "max_age": settings.access_token_expire_minutes * 60,
+    }
+    response.set_cookie(key="access_token", value=f"Bearer {access_token}", httponly=True, **cookie_kwargs)
+    response.set_cookie(key=settings.csrf_cookie_name, value=csrf_token, httponly=False, **cookie_kwargs)
+    return access_token, csrf_token
+
+
 @router.get("/csrf")
-def csrf_token(response: Response, csrf_cookie: str | None = Cookie(default=None, alias="csrf_token")):
+def csrf_token(response: Response, csrf_cookie: str | None = Cookie(default=None, alias=settings.csrf_cookie_name)):
     token = csrf_cookie or secrets.token_urlsafe(32)
-    response.set_cookie(key=settings.csrf_cookie_name, value=token, httponly=False, secure=settings.secure_cookies or settings.frontend_url.startswith("https://"), samesite="lax", max_age=settings.access_token_expire_minutes * 60)
+    response.set_cookie(key=settings.csrf_cookie_name, value=token, httponly=False, secure=settings.secure_cookies, samesite=settings.cookie_samesite, max_age=settings.access_token_expire_minutes * 60)
     return {"csrf_token": token}
 
 
@@ -69,22 +83,10 @@ async def login_user(
     check_user.failed_login_attempts = 0
     check_user.locked_until = None
     db.commit()
-    access_token = oauth.create_token(data={"owner_id": check_user.id, "auth_version": check_user.auth_version})
-    csrf_token = secrets.token_urlsafe(32)
-    response.set_cookie(
-        key="access_token",
-        value=f"Bearer {access_token}",
-        httponly=True,
-        secure=settings.secure_cookies or settings.frontend_url.startswith("https://"),
-        samesite="lax",
-        max_age=settings.access_token_expire_minutes * 60
-    )
-    response.set_cookie(key=settings.csrf_cookie_name, value=csrf_token, httponly=False, secure=settings.secure_cookies or settings.frontend_url.startswith("https://"), samesite="lax", max_age=settings.access_token_expire_minutes * 60)
+    _, csrf_token = _set_session_cookies(response, check_user)
 
     return {
         "message": "Login successful",
-        "access_token": access_token,
-        "token_type": "bearer",
         "csrf_token": csrf_token,
         "user": {
             "id": check_user.id,
@@ -100,10 +102,11 @@ def logout_user(response: Response):
         key="access_token",
         value="",
         httponly=True,
-        secure=settings.secure_cookies or settings.frontend_url.startswith("https://"),
-        samesite="lax",
+        secure=settings.secure_cookies,
+        samesite=settings.cookie_samesite,
         max_age=0
     )
+    response.set_cookie(key=settings.csrf_cookie_name, value="", httponly=False, secure=settings.secure_cookies, samesite=settings.cookie_samesite, max_age=0)
     return {"message": "Logout successful"}
 
 
@@ -169,7 +172,15 @@ async def login_with_google(
         
         user_info = user_res.json()
         email = user_info.get("email")
-        username = user_info.get("name") or user_info.get("given_name") or email.split("@")[0]
+        if not user_info.get("verified_email") or not email:
+            raise HTTPException(status_code=400, detail="Google did not verify this email address")
+        try:
+            email = str(TypeAdapter(EmailStr).validate_python(email))
+        except ValidationError as exc:
+            raise HTTPException(status_code=400, detail="Google returned an invalid email address") from exc
+        username = (user_info.get("name") or user_info.get("given_name") or email.split("@", 1)[0]).strip()
+        if not username:
+            raise HTTPException(status_code=400, detail="Google account has no usable display name")
 
         # C. Find or create user
         check_user = db.query(models.Users).filter(models.Users.email == email).first()
@@ -182,17 +193,9 @@ async def login_with_google(
             db.refresh(check_user)
 
     # D. Issue session cookie
-    access_token = oauth.create_token(data={"owner_id": check_user.id})
-    response.set_cookie(
-        key="access_token",
-        value=f"Bearer {access_token}",
-        httponly=True,
-        secure=settings.secure_cookies or settings.frontend_url.startswith("https://"),
-        samesite="lax",
-        max_age=settings.access_token_expire_minutes * 60,
-    )
-
-    return {"message": "Google Login successful", "user": {"id": check_user.id, "email": check_user.email}}
+    redirect = RedirectResponse(url=f"{settings.frontend_url.rstrip('/')}/dashboard", status_code=303)
+    _, csrf_token = _set_session_cookies(redirect, check_user)
+    return redirect
 
 
 # --- PASSWORD RESET FLOW ---
@@ -222,6 +225,7 @@ def reset_password(
         raise invalid_token_exception
 
     user.password = utils.get_password_hash(body.new_password)
+    user.auth_version += 1
     db.add(user)
     db.commit()
 

@@ -34,7 +34,7 @@ Use `docker compose up -d postgres redis` for local dependencies. Run `pytest` i
 
 ## Deployment
 
-Deploy `Backend` to Render with `uvicorn raw.main:app --host 0.0.0.0 --port $PORT` and run `alembic upgrade head` before release. Deploy `Frontend` to Vercel with `npm run build` and set `VITE_API_BASE_URL` to the API URL. Set `ALLOWED_ORIGINS` to the exact frontend origin and enable `SECURE_COOKIES` in production.
+Deploy `Backend` to Render with `uvicorn raw.main:app --host 0.0.0.0 --port $PORT` and run `alembic upgrade head` before release. Deploy `Frontend` to Vercel with `npm run build` and set `VITE_API_BASE_URL` to the API URL. Set `ALLOWED_ORIGINS` to the exact frontend origin and enable `SECURE_COOKIES` in production. For cross-origin Vercel/Render cookies, also set `COOKIE_SAMESITE=none`; local HTTP must use `SECURE_COOKIES=false` and `COOKIE_SAMESITE=lax`.
 
 ## Known limitations
 

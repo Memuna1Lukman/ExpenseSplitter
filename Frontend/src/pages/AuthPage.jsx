@@ -1,25 +1,35 @@
 import { useState } from 'react'
 import { ArrowRight, Check, CircleDollarSign, Eye, EyeOff, Sparkles, AlertCircle, Loader2 } from 'lucide-react'
 import { Button } from '../components/ui/Button'
+import { isValidSignupPassword } from '../services/session'
 
 export function AuthPage({ mode, onModeChange, onSignIn, onSignUp, loading, error, onClearError, invitePending = false }) {
   const isSignUp = mode === 'signup'
   const [showPassword, setShowPassword] = useState(false)
+  const [formError, setFormError] = useState(null)
   const [form, setForm] = useState({ name: '', email: '', password: '' })
 
   const update = (key, value) => {
     if (error && onClearError) onClearError()
+    setFormError(null)
     setForm((old) => ({ ...old, [key]: value }))
   }
 
   const submit = (e) => {
     e.preventDefault()
     if (loading) return
+    if (isSignUp) {
+      if (!isValidSignupPassword(form.password)) {
+        setFormError('Password must be at least 8 characters and include an uppercase letter and a number.')
+        return
+      }
+    }
     isSignUp ? onSignUp(form) : onSignIn(form)
   }
 
   const handleModeSwitch = (newMode) => {
     if (onClearError) onClearError()
+    setFormError(null)
     onModeChange(newMode)
   }
 
@@ -90,10 +100,10 @@ export function AuthPage({ mode, onModeChange, onSignIn, onSignUp, loading, erro
             </p>
           </div>
 
-          {error && (
+          {(error || formError) && (
             <div className="mb-5 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
               <AlertCircle size={16} className="shrink-0 text-red-600" />
-              <span>{typeof error === 'string' ? error : 'Authentication failed'}</span>
+              <span>{error || formError}</span>
             </div>
           )}
 
@@ -140,6 +150,7 @@ export function AuthPage({ mode, onModeChange, onSignIn, onSignUp, loading, erro
                   {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </div>
+              {isSignUp && <p className="mt-1.5 text-xs text-[#718076]">Use at least 8 characters, including one uppercase letter and one number.</p>}
             </label>
             <Button className="mt-2 w-full py-3" type="submit" disabled={loading}>
               {loading ? (

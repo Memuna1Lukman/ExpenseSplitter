@@ -12,3 +12,9 @@ export function normalizeUser(user) {
     initials,
   }
 }
+
+export const signupLoginFailureMessage = 'Your account was created, but automatic sign-in failed. Please switch to Sign in and use your new credentials.'
+
+export function isValidSignupPassword(password) {
+  return password.length >= 8 && /[A-Z]/.test(password) && /\d/.test(password)
+}

@@ -1,5 +1,5 @@
 from pydantic import AliasChoices, Field, model_validator
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     upload_dir: str = "./uploads"
     allowed_origins: str = "http://localhost:5173,http://localhost:3000"
     csrf_cookie_name: str = "csrf_token"
-    model_config = {'env_file': '.env'}
+    model_config = SettingsConfigDict(env_file='.env', populate_by_name=True)
 
     @model_validator(mode="after")
     def validate_database_credentials(self):

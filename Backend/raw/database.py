@@ -16,7 +16,11 @@ else:
         f'@{settings.database_hostname}:{settings.database_port}/{settings.database_name}{ssl}'
     )
 
-engine = create_engine(SQLALCHEMY_DATABASE_URL)
+engine = create_engine(
+    SQLALCHEMY_DATABASE_URL,
+    pool_pre_ping=True,
+    pool_recycle=1800,
+  )
 
 
 SessionLocal = sessionmaker(autoflush=False,autocommit=False,bind=engine)

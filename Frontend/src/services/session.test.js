@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeUser } from './session'
+import { isValidSignupPassword, normalizeUser, signupLoginFailureMessage } from './session'
+import { getApiErrorMessage } from './api'
 import { initialSplitValues } from './expenseEditing'
 
 describe('session and expense edit helpers', () => {
@@ -25,5 +26,23 @@ describe('session and expense edit helpers', () => {
     expect(values[1]).toBeCloseTo(33.3)
     expect(values[2]).toBeCloseTo(66.7)
     expect(values[1] + values[2]).toBeCloseTo(100)
+  })
+
+  it('turns Pydantic validation arrays into readable signup errors', () => {
+    expect(getApiErrorMessage({ response: { data: { detail: [
+      { loc: ['body', 'password'], msg: 'Password must contain an uppercase letter and a number' },
+    ] } } })).toBe('password: Password must contain an uppercase letter and a number')
+  })
+
+  it('explains when signup succeeded but automatic login did not', () => {
+    expect(signupLoginFailureMessage).toContain('account was created')
+    expect(signupLoginFailureMessage).toContain('Sign in')
+  })
+
+  it('matches the backend signup password requirements', () => {
+    expect(isValidSignupPassword('short1A')).toBe(false)
+    expect(isValidSignupPassword('lowercasepassword1')).toBe(false)
+    expect(isValidSignupPassword('UppercaseOnly')).toBe(false)
+    expect(isValidSignupPassword('GoodPass1')).toBe(true)
   })
 })

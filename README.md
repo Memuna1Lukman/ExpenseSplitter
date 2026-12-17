@@ -30,11 +30,13 @@ npm ci
 npm run dev
 ```
 
+The frontend uses `VITE_API_BASE_URL` for every API request. Do not rely on a production fallback: set it explicitly to your Render API origin, for example `https://YOUR-API.onrender.com` (without a trailing path). On Render, set `FRONTEND_URL` to the exact Vercel origin, such as `https://YOUR-APP.vercel.app`, and set `ALLOWED_ORIGINS` to that same exact origin. For cross-site cookie authentication use `SECURE_COOKIES=true` and `COOKIE_SAMESITE=none`. Keep `SECURE_COOKIES=false` and `COOKIE_SAMESITE=lax` for local HTTP.
+
 Use `docker compose up -d postgres redis` for local dependencies. Run `pytest` in `Backend`, and `npm run lint && npm run build` in `Frontend`.
 
 ## Deployment
 
-Deploy `Backend` to Render with `uvicorn raw.main:app --host 0.0.0.0 --port $PORT` and run `alembic upgrade head` before release. Deploy `Frontend` to Vercel with `npm run build` and set `VITE_API_BASE_URL` to the API URL. Set `ALLOWED_ORIGINS` to the exact frontend origin and enable `SECURE_COOKIES` in production. For cross-origin Vercel/Render cookies, also set `COOKIE_SAMESITE=none`; local HTTP must use `SECURE_COOKIES=false` and `COOKIE_SAMESITE=lax`.
+Deploy `Backend` to Render with `uvicorn raw.main:app --host 0.0.0.0 --port $PORT` and run `alembic upgrade head` as a release/pre-deploy command before starting the service. Deploy `Frontend` to Vercel with `npm run build` and set `VITE_API_BASE_URL` to the API URL. Set `FRONTEND_URL` and `ALLOWED_ORIGINS` to the exact Vercel origin and enable `SECURE_COOKIES=true`, `COOKIE_SAMESITE=none` in production. Do not copy local placeholder secrets into production; generate a new `SECRET_KEY` and use the Render database/Redis URLs.
 
 ## Known limitations
 

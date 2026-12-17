@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import * as authService from '../services/authService'
-import { normalizeUser } from '../services/session'
+import { normalizeUser, signupLoginFailureMessage } from '../services/session'
+import { getApiErrorMessage } from '../services/api'
 
 export function useAuth() {
   const [user, setUser] = useState(() => {
@@ -50,7 +51,7 @@ export function useAuth() {
       setUser(formatted)
       return { success: true }
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Failed to sign in. Please check your credentials.'
+      const msg = getApiErrorMessage(err, 'Failed to sign in. Please check your credentials.')
       setError(msg)
       return { success: false, error: msg }
     } finally {
@@ -63,17 +64,23 @@ export function useAuth() {
     setError(null)
     try {
       await authService.signup(name, email, password)
-      // Auto login after sign up
+    } catch (err) {
+      const msg = getApiErrorMessage(err, 'Could not create your account.')
+      setError(msg)
+      setLoading(false)
+      return { success: false, error: msg }
+    }
+
+    try {
       const data = await authService.login(email, password)
       const userData = data.user || { email, username: name }
       const formatted = normalizeUser(userData)
       localStorage.setItem('splitwise_user', JSON.stringify(formatted))
       setUser(formatted)
       return { success: true }
-    } catch (err) {
-      const msg = err.response?.data?.detail || 'Failed to create account. Please try again.'
-      setError(msg)
-      return { success: false, error: msg }
+    } catch {
+      setError(signupLoginFailureMessage)
+      return { success: false, accountCreated: true, error: signupLoginFailureMessage }
     } finally {
       setLoading(false)
     }

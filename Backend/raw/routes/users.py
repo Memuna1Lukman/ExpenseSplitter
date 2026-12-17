@@ -16,18 +16,26 @@ router = APIRouter(
 @router.post("/", response_model=schemas.UserOut, status_code=status.HTTP_201_CREATED)
 def create_users(user: schemas.UserCreate, db: Session = Depends(get_db)):
     new_user = user.model_dump()  # make the user a dict
+    new_user["username"] = new_user["username"].strip()
+    new_user["email"] = new_user["email"].lower()
+    if not new_user["username"]:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Username cannot be blank")
+    if db.query(models.Users.id).filter(models.Users.email == new_user["email"]).first():
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An account with this email already exists. Try signing in instead.")
+    if db.query(models.Users.id).filter(models.Users.username == new_user["username"]).first():
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="That username is already taken. Choose another username.")
     new_user["password"] = utils.get_password_hash(new_user["password"])
     new_user_obj = models.Users(**new_user)
     try:
         db.add(new_user_obj)
         db.commit()
         db.refresh(new_user_obj)
-    except IntegrityError:  # if user already exists
+    except IntegrityError as exc:  # protect against concurrent duplicate requests
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="User already exists"
-        )
+            detail="That email or username is already registered. Try signing in or choose different details.",
+        ) from exc
     return new_user_obj
 
 

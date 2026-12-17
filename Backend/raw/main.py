@@ -15,7 +15,7 @@ settings_origins = [item.strip() for item in settings.allowed_origins.split(",")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings_origins,
+    allow_origins=["http://localhost:5173","https://expense-splitter-bv44.vercel.app"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

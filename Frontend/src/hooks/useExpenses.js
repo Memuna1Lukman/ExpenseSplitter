@@ -99,8 +99,16 @@ export function useExpenses(user) {
     })
     return totals
   }, [serverBalances])
-  const transfers = useMemo(() => serverBalances.map((b) => ({ from: b.from_user, to: b.to_user, amount: Number(b.amount) })), [serverBalances])
-
+const transfers = useMemo(
+  () =>
+    serverBalances.map((b) => ({
+      from: b.from_user,
+      to: b.to_user,
+      amount: Number(b.amount),
+      group_id: b.group_id,
+    })),
+  [serverBalances]
+)
   const myId = String(user?.id || 'you')
   const userBalance = balances[myId] !== undefined ? balances[myId] : 0
   const owed = Math.max(0, userBalance)

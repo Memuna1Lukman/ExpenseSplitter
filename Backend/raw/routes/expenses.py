@@ -169,11 +169,13 @@ def create_expense(expense: schemas.CreateExpense, db: Session = Depends(get_db)
 
 @router.patch("/{id}", response_model=schemas.GetExpenseDetail)
 def update_expense(id: int, payload: schemas.UpdateExpense, db: Session = Depends(get_db), current_user: models.Users = Depends(oauth.get_current_user)):
-    record = db.query(models.Expenses).filter(models.Expenses.id == id).first()
+    record = db.query(models.Expenses).filter(models.Expenses.id == id).with_for_update().first()
     if not record:
         raise HTTPException(status_code=404, detail="Expense not found")
     if not _can_edit(record, current_user.id, db):
         raise HTTPException(status_code=403, detail="Only the payer or group owner can edit this expense")
+    if db.query(models.Payments.id).filter(models.Payments.expense_id == id, models.Payments.status == "completed").first():
+        raise HTTPException(status_code=409, detail="Cancel the related settlement before changing this expense")
     fields = payload.model_fields_set
     payer_id = payload.paid_by if "paid_by" in fields else record.paid_by
     group_id = payload.group_id if "group_id" in fields else record.group_id
@@ -215,13 +217,13 @@ def update_expense(id: int, payload: schemas.UpdateExpense, db: Session = Depend
 
 @router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_expense(id: int, db: Session = Depends(get_db), current_user: models.Users = Depends(oauth.get_current_user)):
-    record = db.query(models.Expenses).filter(models.Expenses.id == id).first()
+    record = db.query(models.Expenses).filter(models.Expenses.id == id).with_for_update().first()
     if not record:
         raise HTTPException(status_code=404, detail="Expense not found")
     if not _can_edit(record, current_user.id, db):
         raise HTTPException(status_code=403, detail="Only the payer or group owner can delete this expense")
-    if record.group_id and db.query(models.Payments.id).filter(models.Payments.group_id == record.group_id, models.Payments.status == "completed").first():
-        raise HTTPException(status_code=409, detail="Cannot delete an expense after a completed group settlement")
+    if db.query(models.Payments.id).filter(models.Payments.expense_id == id, models.Payments.status == "completed").first():
+        raise HTTPException(status_code=409, detail="Cancel the related settlement before deleting this expense")
     db.delete(record)
     db.commit()
 

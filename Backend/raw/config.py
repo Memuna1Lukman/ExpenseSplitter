@@ -22,6 +22,14 @@ class Settings(BaseSettings):
     upload_dir: str = "./uploads"
     allowed_origins: str = "http://localhost:5173,http://localhost:3000"
     csrf_cookie_name: str = "csrf_token"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from_email: str = ""
+    smtp_use_tls: bool = True
+    password_reset_url: str = "http://localhost:5173/auth?mode=reset"
+    email_rate_limit_seconds: int = 60
     model_config = SettingsConfigDict(env_file='.env', populate_by_name=True)
 
     @model_validator(mode="after")

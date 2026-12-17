@@ -7,6 +7,28 @@ from .database import get_db
 from fastapi import Depends
 
 
+def _balance_ledger(db: Session, group_id: int | None):
+    """Return unsettled expense debt minus completed payments only."""
+    net = defaultdict(Decimal)
+    splits = db.query(models.ExpenseSplit, models.Expenses).join(
+        models.Expenses, models.ExpenseSplit.expense_id == models.Expenses.id
+    ).filter(models.Expenses.group_id == group_id, models.ExpenseSplit.is_settled.is_(False)).all()
+    for split, expense in splits:
+        if split.user_id != expense.paid_by:
+            net[(split.user_id, expense.paid_by)] += split.amount_owed
+    payments = db.query(models.Payments).filter(
+        models.Payments.group_id == group_id, models.Payments.status == "completed"
+    ).all()
+    for payment in payments:
+        net[(payment.paid_by, payment.paid_to)] -= payment.amount
+    return net
+
+
+def outstanding_between(db: Session, payer_id: int, payee_id: int, group_id: int | None) -> Decimal:
+    net = _balance_ledger(db, group_id)
+    return max(Decimal("0"), net[(payer_id, payee_id)] - net[(payee_id, payer_id)])
+
+
 def calculate_splits(amount:Decimal,split_type:schemas.SplitType,splits:List[schemas.SplitInput])->List[dict]:
     n = len(splits)
     if n == 0:
@@ -42,51 +64,11 @@ def calculate_splits(amount:Decimal,split_type:schemas.SplitType,splits:List[sch
 
 
 def get_group_balances(group_id:int,db:Session = Depends(get_db)):
-    # net[(ower_id, owed_to_id)] = amount ower owes owed_to
-    net = defaultdict(Decimal)
-
-
-
-    # Step A: go through every unsettled split in this group's expenses
-    splits = (
-        db.query(models.ExpenseSplit,models.Expenses)
-        .join(models.Expenses,models.ExpenseSplit.expense_id == models.Expenses.id)
-        .filter(models.Expenses.group_id == group_id)
-        .filter(models.ExpenseSplit.is_settled == False)
-        .all()
-    )
-    for split,expense in splits:
-        ower = split.user_id
-        payer = expense.paid_by
-        if ower == payer:
-            continue
-        net[(ower, payer)] += split.amount_owed
-
-
-    # Step B: subtract direct payments already made in this group
-    payments = db.query(models.Payments).filter(
-        models.Payments.group_id == group_id,
-        models.Payments.status == "completed",
-    ).all()
-    for p in payments:
-        net[(p.paid_by, p.paid_to)] -= p.amount
-
-    return net
+    return _balance_ledger(db, group_id)
 
 
 def get_personal_balances(user_id: int, db: Session) -> dict:
-    net = defaultdict(Decimal)
-    splits = db.query(models.ExpenseSplit, models.Expenses).join(
-        models.Expenses, models.ExpenseSplit.expense_id == models.Expenses.id
-    ).filter(models.Expenses.group_id.is_(None), models.ExpenseSplit.is_settled == False).all()
-    for split, expense in splits:
-        if split.user_id != expense.paid_by and user_id in (split.user_id, expense.paid_by):
-            net[(split.user_id, expense.paid_by)] += split.amount_owed
-    payments = db.query(models.Payments).filter(models.Payments.group_id.is_(None), models.Payments.status == "completed").all()
-    for payment in payments:
-        if user_id in (payment.paid_by, payment.paid_to):
-            net[(payment.paid_by, payment.paid_to)] -= payment.amount
-    return net
+    return {key: value for key, value in _balance_ledger(db, None).items() if user_id in key}
 
 def simplify_balances(net: dict) -> list[dict]:
     totals = defaultdict(Decimal)

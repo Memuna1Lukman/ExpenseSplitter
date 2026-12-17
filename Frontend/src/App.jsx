@@ -12,11 +12,15 @@ function ProtectedWorkspace({ user, onSignOut, view }) {
 }
 
 function AppRoutes() {
-  const { user, loading, error, signIn, signUp, signOut, setError } = useAuth()
-  const [authMode, setAuthMode] = useState('signin')
+  const { user, loading, error, signIn, signUp, signOut, requestPasswordReset, resetPassword, setError } = useAuth()
+  const [authMode, setAuthMode] = useState(() => {
+    const params = new URLSearchParams(window.location.search)
+    return params.get('mode') === 'reset' && params.get('token') ? 'reset' : 'signin'
+  })
   const location = useLocation()
   const navigate = useNavigate()
   const inviteToken = new URLSearchParams(location.search).get('token')
+  const resetToken = new URLSearchParams(location.search).get('token')
 
   useEffect(() => {
     if (user && (location.pathname === '/' || location.pathname === '/auth')) {
@@ -26,7 +30,7 @@ function AppRoutes() {
 
   if (!user) {
     if (location.pathname === '/auth' || location.pathname === '/invites/accept') {
-      return <AuthPage mode={authMode} onModeChange={setAuthMode} onSignIn={signIn} onSignUp={signUp} loading={loading} error={error} onClearError={() => setError(null)} invitePending={location.pathname === '/invites/accept'} />
+      return <AuthPage mode={authMode} onModeChange={setAuthMode} onSignIn={signIn} onSignUp={signUp} onForgotPassword={requestPasswordReset} onResetPassword={(password) => resetPassword(resetToken, password)} loading={loading} error={error} onClearError={() => setError(null)} invitePending={location.pathname === '/invites/accept'} />
     }
     return <LandingPage onGetStarted={() => navigate('/auth')} onSignIn={() => navigate('/auth')} />
   }

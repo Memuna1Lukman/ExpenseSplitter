@@ -272,6 +272,7 @@ class ManualSettlement(BaseModel):
     paid_to: int
     amount: Decimal = Field(gt=0, decimal_places=2)
     idempotency_key: str = Field(default_factory=lambda: str(uuid4()), min_length=8, max_length=128)
+    expense_id: Optional[int] = None
 
 
 
@@ -286,6 +287,7 @@ class PaymentOut(BaseModel):
     provider_reference_id: Optional[str]
     status: str
     idempotency_key: Optional[str] = None
+    expense_id: Optional[int] = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

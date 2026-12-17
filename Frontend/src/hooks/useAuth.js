@@ -93,5 +93,30 @@ export function useAuth() {
     setUser(null)
   }
 
-  return { user, loading, error, signIn, signUp, signOut, setError }
+  const requestPasswordReset = async (email) => {
+    setError(null)
+    try {
+      const result = await authService.requestPasswordReset(email)
+      setError(result.message)
+      return result
+    } catch (err) {
+      const msg = getApiErrorMessage(err, 'Could not request a password reset.')
+      setError(msg)
+      return { success: false, error: msg }
+    }
+  }
+  const resetPassword = async (token, password) => {
+    setError(null)
+    try {
+      const result = await authService.resetPassword(token, password)
+      setError(result.message)
+      return result
+    } catch (err) {
+      const msg = getApiErrorMessage(err, 'Could not reset your password.')
+      setError(msg)
+      return { success: false, error: msg }
+    }
+  }
+
+  return { user, loading, error, signIn, signUp, signOut, requestPasswordReset, resetPassword, setError }
 }

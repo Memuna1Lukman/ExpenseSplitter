@@ -54,7 +54,7 @@ function ManualSettlementModal({ transfer, payeeName, groups, onClose, onSubmit 
         paid_to: transfer.to,
         amount: Number(amount),
         group_id: groupId ? Number(groupId) : null,
-        idempotency_key: `manual-${Date.now()}-${transfer.to}`,
+        idempotency_key: crypto.randomUUID(),
       })
       onClose()
     } catch (requestError) {

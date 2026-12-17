@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from .. import models, utils, schemas, oauth
 from ..database import get_db, redis_client
 from ..config import settings
+from ..email import email_configured, send_email
 
 router = APIRouter(
     tags=["Authentication"],
@@ -119,7 +120,10 @@ def logout_everywhere(response: Response, db: Session = Depends(get_db), current
 
 
 @router.get("/google/login")
-def google_login():
+def google_login(response: Response, db: Session = Depends(get_db)):
+    state_value = secrets.token_urlsafe(32)
+    db.add(models.OAuthState(value=state_value, expires_at=datetime.now(timezone.utc) + timedelta(minutes=5)))
+    db.commit()
     params = {
         "client_id": settings.gemini_client_id,
         "redirect_uri": settings.redirect_uri,
@@ -127,18 +131,31 @@ def google_login():
         "scope": "openid email profile",
         "access_type": "offline",
         "prompt": "consent",
+        "state": state_value,
     }
     google_url = f"https://accounts.google.com/o/oauth2/v2/auth?{urllib.parse.urlencode(params)}"
-    return RedirectResponse(url=google_url)
+    redirect = RedirectResponse(url=google_url)
+    redirect.set_cookie("oauth_state", state_value, httponly=True, secure=settings.secure_cookies, samesite=settings.cookie_samesite, max_age=300)
+    return redirect
 
 
 @router.get("/callback")
 async def login_with_google(
     response: Response,
     code: str | None = None,
+    state: str | None = None,
     error: str | None = None,
+    oauth_state: str | None = Cookie(default=None),
     db: Session = Depends(get_db)
 ):
+    invalid_state = HTTPException(status_code=400, detail="Invalid or expired OAuth state")
+    if not state or not oauth_state or not secrets.compare_digest(state, oauth_state):
+        raise invalid_state
+    stored_state = db.query(models.OAuthState).filter(models.OAuthState.value == state).with_for_update().first()
+    if not stored_state or stored_state.used_at or stored_state.expires_at <= datetime.now(timezone.utc):
+        raise invalid_state
+    stored_state.used_at = datetime.now(timezone.utc)
+    db.commit()
     if error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Google auth error: {error}")
     if not code:
@@ -194,6 +211,7 @@ async def login_with_google(
 
     # D. Issue session cookie
     redirect = RedirectResponse(url=f"{settings.frontend_url.rstrip('/')}/dashboard", status_code=303)
+    redirect.delete_cookie("oauth_state", secure=settings.secure_cookies, samesite=settings.cookie_samesite)
     _, csrf_token = _set_session_cookies(redirect, check_user)
     return redirect
 
@@ -206,7 +224,27 @@ def forgot_password(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
-    raise HTTPException(status_code=503, detail="Password reset email delivery is not configured")
+    generic = {"message": "If the account exists, a password reset email has been sent."}
+    if not email_configured():
+        raise HTTPException(status_code=503, detail="Password reset email delivery is not configured")
+    user = db.query(models.Users).filter(models.Users.email == str(body.email)).first()
+    if not user:
+        return generic
+    now = datetime.now(timezone.utc)
+    recent = db.query(models.PasswordResetToken).filter(models.PasswordResetToken.user_id == user.id, models.PasswordResetToken.created_at >= now - timedelta(seconds=settings.email_rate_limit_seconds)).first()
+    if recent:
+        raise HTTPException(status_code=429, detail="Please wait before requesting another reset email")
+    raw_token = secrets.token_urlsafe(32)
+    token = models.PasswordResetToken(user_id=user.id, token_hash=utils.hash_otp(raw_token), expires_at=now + timedelta(minutes=settings.reset_token_expire_minutes))
+    db.add(token)
+    db.commit()
+    try:
+        send_email(str(user.email), "Reset your ExpenseSplitter password", f"Reset your password: {settings.password_reset_url}&token={urllib.parse.quote(raw_token)}")
+    except Exception as exc:
+        db.delete(token)
+        db.commit()
+        raise HTTPException(status_code=503, detail="Password reset email delivery failed") from exc
+    return generic
 
 
 @router.post("/reset-password")
@@ -218,12 +256,13 @@ def reset_password(
         status_code=status.HTTP_400_BAD_REQUEST,
         detail="Invalid or expired password reset token"
     )
-    email = oauth.verify_password_reset_token(body.token, invalid_token_exception)
-    
-    user = db.query(models.Users).filter(models.Users.email == email).first()
-    if not user:
+    now = datetime.now(timezone.utc)
+    candidates = db.query(models.PasswordResetToken).filter(models.PasswordResetToken.used_at.is_(None), models.PasswordResetToken.expires_at > now).all()
+    token = next((item for item in candidates if utils.verify_otp(body.token, item.token_hash)), None)
+    if not token:
         raise invalid_token_exception
-
+    token.used_at = now
+    user = db.query(models.Users).filter(models.Users.id == token.user_id).with_for_update().first()
     user.password = utils.get_password_hash(body.new_password)
     user.auth_version += 1
     db.add(user)
@@ -240,20 +279,29 @@ async def send_otp(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db)
 ):
-    raise HTTPException(status_code=503, detail="Email verification is not configured")
-
+    generic = {"message": "If the account exists, an OTP has been sent."}
+    if not email_configured():
+        raise HTTPException(status_code=503, detail="Email delivery is not configured")
     user = db.query(models.Users).filter(models.Users.email == body.email).first()
     if not user:
-        return {"message": "If the account exists, an OTP has been sent."}
+        return generic
 
     plain_otp = utils.generate_otp()
     hashed_otp = utils.hash_otp(plain_otp)
-    redis_key = f"otp:{body.email}"
-    
-    # Store with 5 minute expiration (TTL)
-    await redis_client.setex(name=redis_key, time=300, value=hashed_otp)
-
-    raise HTTPException(status_code=503, detail="Email verification is not configured")
+    now = datetime.now(timezone.utc)
+    recent = db.query(models.OTPChallenge).filter(models.OTPChallenge.email == str(body.email), models.OTPChallenge.created_at >= now - timedelta(seconds=settings.email_rate_limit_seconds), models.OTPChallenge.used_at.is_(None)).first()
+    if recent:
+        raise HTTPException(status_code=429, detail="Please wait before requesting another OTP")
+    challenge = models.OTPChallenge(email=str(body.email), code_hash=hashed_otp, expires_at=now + timedelta(minutes=5))
+    db.add(challenge)
+    db.commit()
+    try:
+        send_email(str(body.email), "Your ExpenseSplitter verification code", f"Your verification code is {plain_otp}. It expires in 5 minutes.")
+    except Exception as exc:
+        db.delete(challenge)
+        db.commit()
+        raise HTTPException(status_code=503, detail="Email delivery failed") from exc
+    return generic
 
 
 @router.post("/verify-otp")
@@ -261,26 +309,22 @@ async def verify_otp(
     body: schemas.OTPVerify,
     db: Session = Depends(get_db)
 ):
-    raise HTTPException(status_code=503, detail="Email verification is not configured")
-
-    redis_key = f"otp:{body.email}"
-    stored_hashed_otp = await redis_client.get(redis_key)
-    
-    if not stored_hashed_otp:
+    challenge = db.query(models.OTPChallenge).filter(models.OTPChallenge.email == str(body.email), models.OTPChallenge.used_at.is_(None), models.OTPChallenge.expires_at > datetime.now(timezone.utc)).order_by(models.OTPChallenge.created_at.desc()).first()
+    if not challenge:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="OTP has expired or was never requested"
         )
 
-    is_valid = utils.verify_otp_hash(body.otp, stored_hashed_otp)
+    is_valid = utils.verify_otp_hash(body.otp, challenge.code_hash)
     if not is_valid:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid OTP code"
         )
 
-    # Delete OTP to prevent replay attacks
-    await redis_client.delete(redis_key)
+    challenge.used_at = datetime.now(timezone.utc)
+    db.commit()
 
     user = db.query(models.Users).filter(models.Users.email == body.email).first()
-    raise HTTPException(status_code=503, detail="Email verification is not configured")
+    return {"message": "OTP verified", "user_id": user.id if user else None}

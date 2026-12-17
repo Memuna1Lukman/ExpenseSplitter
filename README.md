@@ -38,6 +38,12 @@ Use `docker compose up -d postgres redis` for local dependencies. Run `pytest` i
 
 Deploy `Backend` to Render with `uvicorn raw.main:app --host 0.0.0.0 --port $PORT` and run `alembic upgrade head` as a release/pre-deploy command before starting the service. Deploy `Frontend` to Vercel with `npm run build` and set `VITE_API_BASE_URL` to the API URL. Set `FRONTEND_URL` and `ALLOWED_ORIGINS` to the exact Vercel origin and enable `SECURE_COOKIES=true`, `COOKIE_SAMESITE=none` in production. Do not copy local placeholder secrets into production; generate a new `SECRET_KEY` and use the Render database/Redis URLs.
 
+## Email and settlement safety
+
+Password reset and OTP delivery use SMTP. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, and `SMTP_FROM_EMAIL`; until these are configured, requests fail clearly with HTTP 503 and no email is claimed to have been sent. Reset tokens and OTPs expire and are single-use, and resend requests are throttled.
+
+Manual settlement idempotency keys are permanently consumed: replaying a completed settlement returns the original record, while replaying a canceled settlement or changing its payload returns HTTP 409. A new settlement after cancellation must use a new key. Expense changes are rejected with HTTP 409 only when that expense has an explicitly linked completed settlement; cancel the settlement first.
+
 ## Known limitations
 
-Manual settlements are the only supported payment flow. Password reset and OTP verification remain unavailable until an email provider is configured. Local receipt storage is suitable for development; production should use a private object store with signed access URLs.
+Manual settlements are the only supported payment flow. Local receipt storage is suitable for development; production should use a private object store with signed access URLs.

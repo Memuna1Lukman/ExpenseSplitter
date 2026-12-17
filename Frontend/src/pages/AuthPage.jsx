@@ -3,8 +3,10 @@ import { ArrowRight, Check, CircleDollarSign, Eye, EyeOff, Sparkles, AlertCircle
 import { Button } from '../components/ui/Button'
 import { isValidSignupPassword } from '../services/session'
 
-export function AuthPage({ mode, onModeChange, onSignIn, onSignUp, loading, error, onClearError, invitePending = false }) {
+export function AuthPage({ mode, onModeChange, onSignIn, onSignUp, onForgotPassword, onResetPassword, loading, error, onClearError, invitePending = false }) {
   const isSignUp = mode === 'signup'
+  const isForgot = mode === 'forgot'
+  const isReset = mode === 'reset'
   const [showPassword, setShowPassword] = useState(false)
   const [formError, setFormError] = useState(null)
   const [form, setForm] = useState({ name: '', email: '', password: '' })
@@ -18,13 +20,15 @@ export function AuthPage({ mode, onModeChange, onSignIn, onSignUp, loading, erro
   const submit = (e) => {
     e.preventDefault()
     if (loading) return
-    if (isSignUp) {
+    if (isSignUp || isReset) {
       if (!isValidSignupPassword(form.password)) {
         setFormError('Password must be at least 8 characters and include an uppercase letter and a number.')
         return
       }
     }
-    isSignUp ? onSignUp(form) : onSignIn(form)
+    if (isForgot) onForgotPassword(form.email)
+    else if (isReset) onResetPassword(form.password)
+    else isSignUp ? onSignUp(form) : onSignIn(form)
   }
 
   const handleModeSwitch = (newMode) => {
@@ -86,13 +90,17 @@ export function AuthPage({ mode, onModeChange, onSignIn, onSignUp, loading, erro
           </div>
           <div className="mb-8">
             <p className="mb-2 text-sm font-semibold text-[#3e8a55]">
-              {isSignUp ? 'Start sharing' : 'Welcome back'}
+              {isSignUp ? 'Start sharing' : isForgot ? 'Password help' : isReset ? 'Choose a new password' : 'Welcome back'}
             </p>
             <h2 className="text-3xl font-bold tracking-tight text-[#21372a]">
-              {isSignUp ? 'Create your account' : 'Sign in to Splitwise'}
+              {isSignUp ? 'Create your account' : isForgot ? 'Reset your password' : isReset ? 'Set a new password' : 'Sign in to Splitwise'}
             </h2>
             <p className="mt-2 text-sm text-[#89968d]">
-              {invitePending
+              {isForgot
+                ? 'Enter your email and we will send a time-limited reset link if the account exists.'
+                : isReset
+                ? 'This link expires and can only be used once.'
+                : invitePending
                 ? 'Sign in or create an account with the email address that received the invite.'
                 : isSignUp
                 ? 'It only takes a minute to get started.'
@@ -120,7 +128,7 @@ export function AuthPage({ mode, onModeChange, onSignIn, onSignUp, loading, erro
                 />
               </label>
             )}
-            <label className="block">
+            {!isReset && <label className="block">
               <span className="mb-1.5 block text-xs font-bold text-[#66766c]">Email address</span>
               <input
                 required
@@ -130,8 +138,8 @@ export function AuthPage({ mode, onModeChange, onSignIn, onSignUp, loading, erro
                 placeholder="you@example.com"
                 className="w-full rounded-xl border border-[#dce5dc] bg-white px-3.5 py-3 text-sm outline-none focus:border-[#5a9a6b] focus:ring-2 focus:ring-[#e1f0e3]"
               />
-            </label>
-            <label className="block">
+            </label>}
+            {!isForgot && <label className="block">
               <span className="mb-1.5 block text-xs font-bold text-[#66766c]">Password</span>
               <div className="flex items-center rounded-xl border border-[#dce5dc] bg-white focus-within:border-[#5a9a6b] focus-within:ring-2 focus-within:ring-[#e1f0e3]">
                 <input
@@ -151,32 +159,33 @@ export function AuthPage({ mode, onModeChange, onSignIn, onSignUp, loading, erro
                 </button>
               </div>
               {isSignUp && <p className="mt-1.5 text-xs text-[#718076]">Use at least 8 characters, including one uppercase letter and one number.</p>}
-            </label>
+            </label>}
             <Button className="mt-2 w-full py-3" type="submit" disabled={loading}>
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
                   <Loader2 size={16} className="animate-spin" />
-                  {isSignUp ? 'Creating account...' : 'Signing in...'}
+                  {isSignUp ? 'Creating account...' : isForgot ? 'Sending link...' : isReset ? 'Updating password...' : 'Signing in...'}
                 </span>
               ) : (
                 <span className="flex items-center justify-center gap-2">
-                  {isSignUp ? 'Create account' : 'Continue'}
+                  {isSignUp ? 'Create account' : isForgot ? 'Send reset link' : isReset ? 'Update password' : 'Continue'}
                   <ArrowRight size={16} />
                 </span>
               )}
             </Button>
           </form>
 
-          <p className="mt-7 text-center text-sm text-[#87948b]">
-            {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
+          {!isReset && <p className="mt-7 text-center text-sm text-[#87948b]">
+            {isForgot ? 'Remembered your password?' : isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
             <button
               type="button"
-              onClick={() => handleModeSwitch(isSignUp ? 'signin' : 'signup')}
+              onClick={() => handleModeSwitch(isForgot ? 'signin' : isSignUp ? 'signin' : 'signup')}
               className="font-bold text-[#2e7a46] hover:underline"
             >
-              {isSignUp ? 'Sign in' : 'Sign up'}
+              {isForgot ? 'Sign in' : isSignUp ? 'Sign in' : 'Sign up'}
             </button>
-          </p>
+          </p>}
+          {mode === 'signin' && <button type="button" onClick={() => handleModeSwitch('forgot')} className="mt-3 block w-full text-center text-xs font-bold text-[#2e7a46] hover:underline">Forgot your password?</button>}
         </section>
       </div>
     </main>

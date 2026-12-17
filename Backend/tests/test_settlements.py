@@ -64,6 +64,14 @@ def test_personal_settlement_rejects_overpayment_and_replay_is_idempotent(db):
         record_manual_settlement(request, db, attacker)
     assert error.value.status_code == 409
 
+    with pytest.raises(HTTPException) as error:
+        record_manual_settlement(
+            schemas.ManualSettlement(paid_to=payee.id, amount=Decimal("7.00"), idempotency_key="conflicting-key"),
+            db,
+            payer,
+        )
+    assert error.value.status_code == 400
+
 
 def test_group_settlement_cannot_exceed_group_balance(db):
     payer, payee, _ = seed_users(db)
@@ -90,3 +98,29 @@ def test_group_settlement_cannot_exceed_group_balance(db):
         payer,
     )
     assert settlement.status == "completed"
+
+
+def test_canceled_settlement_key_cannot_be_reused(db):
+    payer, payee, _ = seed_users(db)
+    expense = models.Expenses(paid_by=payee.id, amount=Decimal("10.00"), description="Lunch", category="food", split_type="equal", currency="USD")
+    db.add(expense); db.flush()
+    db.add(models.ExpenseSplit(expense_id=expense.id, user_id=payer.id, amount_owed=Decimal("10.00"), is_settled=False)); db.commit()
+    request = schemas.ManualSettlement(paid_to=payee.id, amount=Decimal("10.00"), idempotency_key="cancel-key")
+    payment = record_manual_settlement(request, db, payer)
+    payment.status = "cancelled"; db.commit()
+    with pytest.raises(HTTPException) as error:
+        record_manual_settlement(request, db, payer)
+    assert error.value.status_code == 409
+    fresh = record_manual_settlement(schemas.ManualSettlement(paid_to=payee.id, amount=Decimal("10.00"), idempotency_key="fresh-key"), db, payer)
+    assert fresh.id != payment.id
+
+
+def test_reverse_payment_offsets_direct_balance_and_cancel_restores_it(db):
+    payer, payee, _ = seed_users(db)
+    expense = models.Expenses(paid_by=payee.id, amount=Decimal("10.00"), description="Lunch", category="food", split_type="equal", currency="USD")
+    db.add(expense); db.flush(); db.add(models.ExpenseSplit(expense_id=expense.id, user_id=payer.id, amount_owed=Decimal("10.00"), is_settled=False)); db.commit()
+    db.add(models.Payments(paid_by=payee.id, paid_to=payer.id, amount=Decimal("3.00"), provider="manual", provider_reference_id="reverse", status="completed")); db.commit()
+    assert _validate_payment_target(schemas.ManualSettlement(paid_to=payee.id, amount=Decimal("7.00")), db, payer) is None
+    reverse = db.query(models.Payments).filter_by(provider_reference_id="reverse").one(); reverse.status = "cancelled"; db.commit()
+    with pytest.raises(HTTPException):
+        _validate_payment_target(schemas.ManualSettlement(paid_to=payee.id, amount=Decimal("10.01")), db, payer)

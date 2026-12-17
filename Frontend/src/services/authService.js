@@ -29,3 +29,8 @@ export const logout = async () => {
     console.warn("Logout error:", err);
   }
 };
+
+export const requestPasswordReset = async (email) => (await api.post('/auth/forgot-password', { email })).data
+export const resetPassword = async (token, newPassword) => (await api.post('/auth/reset-password', { token, new_password: newPassword })).data
+export const requestOtp = async (email) => (await api.post('/auth/send-otp', { email })).data
+export const verifyOtp = async (email, otp) => (await api.post('/auth/verify-otp', { email, otp })).data

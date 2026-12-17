@@ -101,6 +101,8 @@ def _reused_split_inputs(record: models.Expenses, amount, split_type, payer_id: 
     existing = db.query(models.ExpenseSplit).filter(
         models.ExpenseSplit.expense_id == record.id
     ).order_by(models.ExpenseSplit.id).all()
+    if not existing:
+        return None
     user_ids = [row.user_id for row in existing]
     if payer_id not in user_ids:
         user_ids.append(payer_id)
@@ -120,7 +122,7 @@ def _reused_split_inputs(record: models.Expenses, amount, split_type, payer_id: 
         return [schemas.SplitInput(user_id=user_id, value=value) for user_id, value in zip(user_ids, values)]
 
     if split_type == schemas.SplitType.percentage:
-        values = [(row.amount_owed / record.amount * Decimal("100")) for row in existing]
+        values = [(row.amount_owed / record.amount * Decimal("100")) for row in existing] if record.amount else []
         if values:
             values[-1] = Decimal("100") - sum(values[:-1])
         values += [Decimal("0")] * (len(user_ids) - len(values))

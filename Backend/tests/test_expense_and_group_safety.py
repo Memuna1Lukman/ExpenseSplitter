@@ -9,6 +9,7 @@ from raw import models, schemas
 from raw.database import Base
 from raw.routes.expenses import update_expense
 from raw.routes.groups import leave_group, remove_member
+from raw.routes.payments import record_manual_settlement
 from raw.routes.auth import _google_username
 
 
@@ -74,6 +75,38 @@ def test_update_expense_explicit_splits_must_include_new_payer(db):
         )
 
 
+def test_update_expense_split_type_recalculates_preserved_participants(db):
+    users, group = seed_group(db)
+    expense = models.Expenses(group_id=group.id, paid_by=users[0].id, amount=Decimal("10.00"), description="Dinner", category="food", split_type="exact", currency="USD")
+    db.add(expense); db.flush()
+    db.add_all([
+        models.ExpenseSplit(expense_id=expense.id, user_id=users[0].id, amount_owed=Decimal("6.00"), is_settled=False),
+        models.ExpenseSplit(expense_id=expense.id, user_id=users[1].id, amount_owed=Decimal("4.00"), is_settled=False),
+    ]); db.commit()
+
+    update_expense(expense.id, schemas.UpdateExpense(split_type=schemas.SplitType.percentage), db, users[0])
+
+    splits = db.query(models.ExpenseSplit).filter_by(expense_id=expense.id).order_by(models.ExpenseSplit.user_id).all()
+    assert [(split.user_id, split.amount_owed) for split in splits] == [(users[0].id, Decimal("6.00")), (users[1].id, Decimal("4.00"))]
+
+
+def test_update_expense_group_change_without_splits_uses_destination_members(db):
+    users, group = seed_group(db)
+    destination = models.Groups(name="Other trip", created_by=users[0].id)
+    db.add(destination); db.flush()
+    db.add(models.GroupMembers(group_id=destination.id, user_id=users[0].id))
+    db.add(models.GroupMembers(group_id=destination.id, user_id=users[2].id)); db.commit()
+    expense = models.Expenses(group_id=group.id, paid_by=users[0].id, amount=Decimal("10.00"), description="Taxi", category="travel", split_type="equal", currency="USD")
+    db.add(expense); db.flush()
+    db.add(models.ExpenseSplit(expense_id=expense.id, user_id=users[0].id, amount_owed=Decimal("5.00"), is_settled=False)); db.commit()
+
+    update_expense(expense.id, schemas.UpdateExpense(group_id=destination.id), db, users[0])
+
+    splits = db.query(models.ExpenseSplit).filter_by(expense_id=expense.id).all()
+    assert {split.user_id for split in splits} == {users[0].id, users[2].id}
+    assert sum((split.amount_owed for split in splits), Decimal("0")) == Decimal("10.00")
+
+
 def test_group_member_removal_blocks_open_financial_obligations_then_allows_settled_member(db):
     users, group = seed_group(db)
     expense = models.Expenses(group_id=group.id, paid_by=users[0].id, amount=Decimal("10.00"), description="Room", category="rent", split_type="equal", currency="USD")
@@ -87,6 +120,20 @@ def test_group_member_removal_blocks_open_financial_obligations_then_allows_sett
 
     db.query(models.ExpenseSplit).filter_by(expense_id=expense.id, user_id=users[1].id).update({"is_settled": True})
     db.commit()
+    remove_member(group.id, users[1].id, db, users[0])
+    assert not db.query(models.GroupMembers).filter_by(group_id=group.id, user_id=users[1].id).first()
+
+
+def test_group_member_removal_accepts_completed_payment_as_settlement(db):
+    users, group = seed_group(db)
+    expense = models.Expenses(group_id=group.id, paid_by=users[0].id, amount=Decimal("10.00"), description="Room", category="rent", split_type="equal", currency="USD")
+    db.add(expense); db.flush()
+    db.add(models.ExpenseSplit(expense_id=expense.id, user_id=users[1].id, amount_owed=Decimal("10.00"), is_settled=False)); db.commit()
+
+    record_manual_settlement(
+        schemas.ManualSettlement(group_id=group.id, paid_to=users[0].id, amount=Decimal("10.00"), expense_id=expense.id),
+        db, users[1],
+    )
     remove_member(group.id, users[1].id, db, users[0])
     assert not db.query(models.GroupMembers).filter_by(group_id=group.id, user_id=users[1].id).first()
 

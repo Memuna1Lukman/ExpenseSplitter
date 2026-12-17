@@ -211,8 +211,7 @@ async def login_with_google(
         except ValidationError as exc:
             raise HTTPException(status_code=400, detail="Google returned an invalid email address") from exc
         display_name = user_info.get("name") or user_info.get("given_name") or email.split("@", 1)[0]
-        username = _google_username(display_name, email, db)
-        if not username:
+        if not _google_username(display_name, email, db):
             raise HTTPException(status_code=400, detail="Google account has no usable display name")
 
         # C. Find or create user
@@ -222,6 +221,9 @@ async def login_with_google(
             random_password = utils.get_password_hash(random_raw_password)
             for attempt in range(3):
                 try:
+                    # The pre-check makes normal sign-ins readable; the unique
+                    # database constraint remains the authority if two OAuth
+                    # callbacks choose the same name concurrently.
                     check_user = models.Users(email=email, username=_google_username(display_name, email, db), password=random_password)
                     db.add(check_user)
                     db.commit()

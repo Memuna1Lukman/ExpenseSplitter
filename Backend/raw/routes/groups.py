@@ -2,7 +2,7 @@ from fastapi import APIRouter,Depends,HTTPException,status
 from .. import models, schemas, oauth
 from ..database import get_db
 from sqlalchemy.orm import Session
-from sqlalchemy import and_, exists, or_
+from sqlalchemy import or_
 from typing import List
 from ..split_expense import get_group_balances, get_personal_balances, simplify_balances
 
@@ -185,23 +185,20 @@ def _is_member(group_id: int, user_id: int, db: Session) -> bool:
 
 
 def _ensure_no_open_member_obligations(group_id: int, user_id: int, db: Session):
-    """Do not remove a member while their open debt/credit needs the group."""
-    open_split = db.query(models.ExpenseSplit.id).join(
-        models.Expenses, models.ExpenseSplit.expense_id == models.Expenses.id
-    ).filter(
-        models.Expenses.group_id == group_id,
-        models.ExpenseSplit.user_id == user_id,
-        models.ExpenseSplit.is_settled.is_(False),
-    ).first()
-    open_credit = db.query(models.Expenses.id).filter(
-        models.Expenses.group_id == group_id,
-        models.Expenses.paid_by == user_id,
-        exists().where(and_(
-            models.ExpenseSplit.expense_id == models.Expenses.id,
-            models.ExpenseSplit.is_settled.is_(False),
-        )),
-    ).first()
-    if open_split or open_credit:
+    """Do not remove a member while the group still owes or is owed money.
+
+    The balance ledger includes both unsettled splits and completed payments.
+    Checking it here keeps removal/leave behavior consistent with the balances
+    and settlement endpoints, even when a payment has not marked an individual
+    split as settled.
+    """
+    net = get_group_balances(group_id, db)
+    counterparties = {other for debtor, creditor in net if user_id in (debtor, creditor) for other in (debtor, creditor) if other != user_id}
+    has_open_balance = any(
+        net.get((user_id, other), 0) - net.get((other, user_id), 0) != 0
+        for other in counterparties
+    )
+    if has_open_balance:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Settle or reassign this member's open group expenses before removing them",

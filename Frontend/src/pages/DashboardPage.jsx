@@ -26,10 +26,12 @@ import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import { useExpenses } from '../hooks/useExpenses'
 import * as expenseService from '../services/expenseService'
+import { getSettlementScope } from '../services/settlementScope'
 
 function ManualSettlementModal({ transfer, payeeName, groups, onClose, onSubmit }) {
   const [amount, setAmount] = useState(String(transfer.amount))
-  const [groupId, setGroupId] = useState('')
+  const scope = getSettlementScope(transfer, groups)
+  const [groupId, setGroupId] = useState(scope.groupId)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -125,7 +127,7 @@ function ManualSettlementModal({ transfer, payeeName, groups, onClose, onSubmit 
             />
           </label>
 
-          {groups.length > 0 && (
+          {scope.groups.length > 0 && (
             <label className="block">
               <span className="mb-1.5 block font-mono-num text-[11px] font-semibold uppercase tracking-wider text-[#5e5b55]">
                 Group
@@ -135,8 +137,7 @@ function ManualSettlementModal({ transfer, payeeName, groups, onClose, onSubmit 
                 onChange={(e) => setGroupId(e.target.value)}
                 className="w-full rounded-lg border border-[#d6d0c4] bg-white px-3.5 py-3 text-sm outline-none transition focus:border-[#171716]"
               >
-                <option value="">All shared expenses</option>
-                {groups.map((group) => (
+                {scope.groups.map((group) => (
                   <option key={group.id} value={group.id}>
                     {group.name}
                   </option>

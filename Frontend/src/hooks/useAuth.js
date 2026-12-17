@@ -13,7 +13,9 @@ export function useAuth() {
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
-  // Validate the browser's cached profile; later 401 responses clear it.
+  // Validate the browser's cached profile. The API interceptor emits the
+  // single auth:expired event for 401 responses; other failures are transient
+  // and must not sign the user out.
   useEffect(() => {
     if (user) {
       authService.getCsrf()
@@ -23,9 +25,10 @@ export function useAuth() {
           localStorage.setItem('splitwise_user', JSON.stringify(formatted))
           setUser((current) => current?.id === formatted.id && current?.email === formatted.email && current?.username === formatted.username ? current : formatted)
         })
-        .catch(() => {
-          localStorage.removeItem('splitwise_user')
-          setUser(null)
+        .catch((requestError) => {
+          if (requestError.response?.status === 401) return
+          // Keep the cached user during network/5xx failures. The dashboard can
+          // retry once the API is reachable again.
         })
     }
   }, [user])

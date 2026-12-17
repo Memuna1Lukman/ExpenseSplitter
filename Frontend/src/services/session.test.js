@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { isValidSignupPassword, normalizeUser, signupLoginFailureMessage } from './session'
 import { getApiErrorMessage } from './api'
 import { initialSplitValues } from './expenseEditing'
+import { getSettlementScope } from './settlementScope'
 
 describe('session and expense edit helpers', () => {
   it('restores a stable frontend user shape from the backend profile', () => {
@@ -44,5 +45,15 @@ describe('session and expense edit helpers', () => {
     expect(isValidSignupPassword('lowercasepassword1')).toBe(false)
     expect(isValidSignupPassword('UppercaseOnly')).toBe(false)
     expect(isValidSignupPassword('GoodPass1')).toBe(true)
+  })
+
+  it('restricts a group transfer to its own group', () => {
+    const scope = getSettlementScope({ group_id: 4 }, [{ id: 4, name: 'Trip' }, { id: 9, name: 'House' }])
+    expect(scope.groupId).toBe('4')
+    expect(scope.groups.map((group) => group.name)).toEqual(['Trip'])
+  })
+
+  it('does not offer a group scope for a direct transfer', () => {
+    expect(getSettlementScope({ group_id: null }, [{ id: 4, name: 'Trip' }])).toEqual({ groupId: '', groups: [] })
   })
 })

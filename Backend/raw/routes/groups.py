@@ -49,14 +49,16 @@ def get_all_balances(db: Session = Depends(get_db), current_user: models.Users =
     group_ids = [row[0] for row in db.query(models.GroupMembers.group_id).filter(
         models.GroupMembers.user_id == current_user.id
     ).all()]
-    net = {}
-    for balance, amount in get_personal_balances(current_user.id, db).items():
-        net[balance] = net.get(balance, 0) + amount
+    scoped_transfers = []
+    direct_transfers = simplify_balances(get_personal_balances(current_user.id, db))
+    scoped_transfers.extend({**transfer, "group_id": None} for transfer in direct_transfers)
     for group_id in group_ids:
-        group_net = get_group_balances(group_id, db)
-        for balance, amount in group_net.items():
-            net[balance] = net.get(balance, 0) + amount
-    return simplify_balances(net)
+        group_transfers = simplify_balances(get_group_balances(group_id, db))
+        scoped_transfers.extend({**transfer, "group_id": group_id} for transfer in group_transfers)
+    return [
+        transfer for transfer in scoped_transfers
+        if current_user.id in (transfer["from_user"], transfer["to_user"])
+    ]
 
 
 # get group by id

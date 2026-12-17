@@ -22,6 +22,7 @@ os.environ.setdefault("RESET_TOKEN_EXPIRE_MINUTES", "15")
 from raw.database import Base
 from raw import models, schemas
 from raw.routes.payments import _validate_payment_target, record_manual_settlement
+from raw.routes.groups import get_all_balances
 
 
 @pytest.fixture
@@ -124,3 +125,30 @@ def test_reverse_payment_offsets_direct_balance_and_cancel_restores_it(db):
     reverse = db.query(models.Payments).filter_by(provider_reference_id="reverse").one(); reverse.status = "cancelled"; db.commit()
     with pytest.raises(HTTPException):
         _validate_payment_target(schemas.ManualSettlement(paid_to=payee.id, amount=Decimal("10.01")), db, payer)
+
+
+def test_all_balances_keep_direct_and_group_settlements_in_separate_scopes(db):
+    payer, payee, _ = seed_users(db)
+    group = models.Groups(name="Trip", created_by=payee.id)
+    db.add(group); db.flush()
+    db.add_all([
+        models.GroupMembers(group_id=group.id, user_id=payer.id),
+        models.GroupMembers(group_id=group.id, user_id=payee.id),
+    ])
+    direct = models.Expenses(paid_by=payee.id, amount=Decimal("5.00"), description="Lunch", category="food", split_type="equal", currency="USD")
+    group_expense = models.Expenses(group_id=group.id, paid_by=payee.id, amount=Decimal("7.00"), description="Taxi", category="travel", split_type="equal", currency="USD")
+    db.add_all([direct, group_expense]); db.flush()
+    db.add_all([
+        models.ExpenseSplit(expense_id=direct.id, user_id=payer.id, amount_owed=Decimal("5.00"), is_settled=False),
+        models.ExpenseSplit(expense_id=group_expense.id, user_id=payer.id, amount_owed=Decimal("7.00"), is_settled=False),
+    ]); db.commit()
+
+    balances = get_all_balances(db, payer)
+    assert {(item["from_user"], item["to_user"], item["group_id"], item["amount"]) for item in balances} == {
+        (payer.id, payee.id, None, Decimal("5.00")),
+        (payer.id, payee.id, group.id, Decimal("7.00")),
+    }
+
+    with pytest.raises(HTTPException) as error:
+        record_manual_settlement(schemas.ManualSettlement(amount=Decimal("7.00"), paid_to=payee.id), db, payer)
+    assert error.value.status_code == 400

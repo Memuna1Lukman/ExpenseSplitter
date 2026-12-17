@@ -265,6 +265,7 @@ class BalanceOut(BaseModel):
     from_user: int
     to_user: int
     amount: Decimal
+    group_id: int | None = None
 
 
 class ManualSettlement(BaseModel):
